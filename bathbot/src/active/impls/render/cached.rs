@@ -72,7 +72,17 @@ impl CachedRender {
     async fn render_anyway(&mut self, component: &mut InteractionComponent) -> Result<()> {
         let owner = component.user_id()?;
 
-        if let Some(cooldown) = Context::check_ratelimit(owner, BucketName::Render) {
+        // When this message came from the render button on a score embed, the
+        // cooldown was already taken for that click so checking again would
+        // charge the user twice. The `/render` command only looks up the cache
+        // before taking the cooldown, so it still needs the check here.
+        let cooldown = if self.delete_updates {
+            None
+        } else {
+            Context::check_ratelimit(owner, BucketName::Render)
+        };
+
+        if let Some(cooldown) = cooldown {
             let content = format!(
                 "Rendering is on cooldown for you <@{owner}>, try again in {cooldown} seconds"
             );
