@@ -84,8 +84,14 @@ mod tests {
 
     #[test]
     fn link_from_watch_page() {
-        assert_eq!(extract_link("https://link.issou.best/LHCWHb"), Some("LHCWHb"));
-        assert_eq!(extract_link("https://link.issou.best/LHCWHb/"), Some("LHCWHb"));
+        assert_eq!(
+            extract_link("https://link.issou.best/LHCWHb"),
+            Some("LHCWHb")
+        );
+        assert_eq!(
+            extract_link("https://link.issou.best/LHCWHb/"),
+            Some("LHCWHb")
+        );
         assert_eq!(extract_link("https://link.issou.best/"), None);
         assert_eq!(extract_link(""), None);
     }
