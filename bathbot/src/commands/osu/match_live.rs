@@ -204,7 +204,7 @@ async fn matchlive(orig: CommandOrigin<'_>, args: MatchliveAdd<'_>) -> Result<()
             }
         },
         MatchTrackResult::Capped => "Channels can track at most three games at a time",
-        MatchTrackResult::Duplicate => "That match is already being tracking in this channel",
+        MatchTrackResult::Duplicate => "That match is already being tracked in this channel",
         MatchTrackResult::Error => OSU_API_ISSUE,
         MatchTrackResult::NotFound => "The osu!api returned a 404 indicating an invalid match id",
         MatchTrackResult::Private => "The match can't be tracked because it is private",
