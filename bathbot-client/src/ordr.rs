@@ -1,92 +1,109 @@
 use std::time::Duration;
 
 use eyre::{Result, WrapErr};
+use serde::Deserialize;
 use tokio::time::timeout;
 
 use crate::{Client, site::Site};
 
-/// The `og:video` URL o!rdr serves for a removed/rotated video.
-const ORDR_REMOVED_VIDEO: &str = "removedvideo";
+const ORDR_RENDERS_URL: &str = "https://apis.issou.best/ordr/renders";
 
-/// How long to wait for the watch-page probe before giving up.
+/// How long to wait for the o!rdr API before giving up.
 ///
 /// The hyper client has no timeout of its own, so a slow o!rdr would otherwise
-/// stall the render interaction. This is a small HTML page, not the video.
+/// stall the render interaction.
 const ORDR_PROBE_TIMEOUT: Duration = Duration::from_secs(4);
 
 impl Client {
-    /// Whether the stored o!rdr watch-page `video_url` still points at a real
-    /// video.
+    /// Whether the stored o!rdr `video_url` still points at a real video.
     ///
     /// o!rdr auto-deletes old replay videos. The stored `video_url` is a
-    /// watch-page (`https://link.issou.best/...`); for a deleted video it still returns
-    /// `200 text/html`, so a status-code check cannot detect the miss. Instead
-    /// we GET the page and read its `og:video` meta - o!rdr points that at
-    /// a `removedvideo.mp4` placeholder when the video is gone.
+    /// watch-page (`https://link.issou.best/{link}`) so we look up the render
+    /// by its link through the o!rdr API and check its `removed` flag.
     ///
-    /// Fails open: any request/parse error is treated as "alive", so a slow or
-    /// unreachable o!rdr degrades to the previous behaviour (show the cached
-    /// link) rather than hiding a working one.
+    /// A link that o!rdr does not know of at all is treated as dead. Any
+    /// request/parse error is returned so the caller can decide how to fail;
+    /// the bot's `ReplayManager::is_video_url_alive` fails open on errors.
     pub async fn is_ordr_video_alive(&self, video_url: &str) -> Result<bool> {
-        let request = self.make_get_request(video_url, Site::Ordr);
+        let Some(link) = extract_link(video_url) else {
+            // Not a link we can look up; nothing to tell it is dead.
+            return Ok(true);
+        };
+
+        let url = format!("{ORDR_RENDERS_URL}?link={link}");
+        let request = self.make_get_request(url, Site::Ordr);
 
         let bytes = timeout(ORDR_PROBE_TIMEOUT, request)
             .await
-            .wrap_err("Timed out fetching o!rdr watch page")?
-            .wrap_err("Failed to fetch o!rdr watch page")?;
+            .wrap_err("Timed out fetching o!rdr render")?
+            .wrap_err("Failed to fetch o!rdr render")?;
 
-        let html = String::from_utf8_lossy(&bytes).into_owned();
+        let list: RenderList = serde_json::from_slice(&bytes).wrap_err_with(|| {
+            let body = String::from_utf8_lossy(&bytes);
 
-        let Some(og_video) = parse_og_video(&html) else {
-            // No video meta at all - treat as dead.
-            return Ok(false);
-        };
+            format!("Failed to deserialize o!rdr render list: {body}")
+        })?;
 
-        Ok(!og_video.contains(ORDR_REMOVED_VIDEO))
+        Ok(list.is_alive())
     }
 }
 
-/// Extract the URL of the `og:video` meta tag from an o!rdr watch page.
-fn parse_og_video(html: &str) -> Option<String> {
-    const MARKER: &str = "og:video\" content=\"";
+#[derive(Deserialize)]
+struct RenderList {
+    renders: Vec<RenderEntry>,
+}
 
-    let start = html.find(MARKER)? + MARKER.len();
-    let rest = html.get(start..)?;
-    let end = rest.find('"')?;
+#[derive(Deserialize)]
+struct RenderEntry {
+    removed: bool,
+}
 
-    Some(rest.get(..end)?.to_owned())
+impl RenderList {
+    fn is_alive(&self) -> bool {
+        self.renders.first().is_some_and(|render| !render.removed)
+    }
+}
+
+/// Extract the link id from an o!rdr watch-page url, e.g. `LHCWHb` from
+/// `https://link.issou.best/LHCWHb`.
+fn extract_link(video_url: &str) -> Option<&str> {
+    let link = video_url
+        .trim()
+        .split(['?', '#'])
+        .next()?
+        .trim_end_matches('/')
+        .rsplit('/')
+        .next()?;
+
+    (!link.is_empty() && link.bytes().all(|b| b.is_ascii_alphanumeric())).then_some(link)
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{ORDR_REMOVED_VIDEO, parse_og_video};
-
-    const LIVE: &str = r#"<head>
-    <meta property="og:video" content="https://cdn-video-1.issou.best/ordr/75s5cad7spTnHKWf5mw2puBt.mp4" />
-    <meta property="og:video:url" content="https://cdn-video-1.issou.best/ordr/75s5cad7spTnHKWf5mw2puBt.mp4" />
-</head>"#;
-
-    const DEAD: &str = r#"<head>
-    <meta property="og:title" content="This video got removed from o!rdr." />
-    <meta property="og:video" content="https://dl.issou.best/ordr/removedvideo.mp4" />
-    <meta property="og:video:url" content="https://dl.issou.best/ordr/removedvideo.mp4" />
-</head>"#;
+    use super::{RenderList, extract_link};
 
     #[test]
-    fn live_video_url() {
-        let url = parse_og_video(LIVE).expect("live page has og:video");
-        assert!(url.contains(".mp4"));
-        assert!(!url.contains(ORDR_REMOVED_VIDEO));
+    fn link_from_watch_page() {
+        assert_eq!(
+            extract_link("https://link.issou.best/LHCWHb"),
+            Some("LHCWHb")
+        );
+        assert_eq!(
+            extract_link("https://link.issou.best/LHCWHb/"),
+            Some("LHCWHb")
+        );
+        assert_eq!(extract_link("https://link.issou.best/"), None);
+        assert_eq!(extract_link(""), None);
     }
 
     #[test]
-    fn dead_video_url_points_at_placeholder() {
-        let url = parse_og_video(DEAD).expect("dead page has og:video");
-        assert!(url.contains(ORDR_REMOVED_VIDEO));
-    }
+    fn removed_flag() {
+        let live: RenderList = serde_json::from_str(r#"{"renders":[{"removed":false}]}"#).unwrap();
+        let dead: RenderList = serde_json::from_str(r#"{"renders":[{"removed":true}]}"#).unwrap();
+        let none: RenderList = serde_json::from_str(r#"{"renders":[]}"#).unwrap();
 
-    #[test]
-    fn missing_meta_returns_none() {
-        assert_eq!(parse_og_video("<html></html>"), None);
+        assert!(live.is_alive());
+        assert!(!dead.is_alive());
+        assert!(!none.is_alive());
     }
 }

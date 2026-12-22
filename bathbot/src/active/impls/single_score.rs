@@ -231,7 +231,7 @@ impl SingleScorePagination {
         // rebuilt page; the spawned task replies to the user either way.
         tokio::spawn(async move {
             match Context::replay().get_video_url(score_id).await {
-                Ok(Some(video_url)) => {
+                Ok(Some(video_url)) if Context::replay().is_video_url_alive(&video_url).await => {
                     let cached = CachedRender::new(score_id, video_url, true, owner);
 
                     let orig = ActiveMessageOrigin::Followup {
@@ -245,7 +245,8 @@ impl SingleScorePagination {
                         error!(?err, "Failed to begin cached render message");
                     }
                 }
-                Ok(None) => {
+                // No cached video, or the stored link was deleted by o!rdr
+                Ok(_) => {
                     Self::render_response(token, permissions, score_id, owner, guild_id).await;
                 }
                 Err(err) => {
