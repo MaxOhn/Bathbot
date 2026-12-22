@@ -568,7 +568,8 @@ pub struct OngoingRender {
     // The original message that will be replied to
     orig: OwnedCommandOrigin,
     // Present when the render was commissioned in a guild channel.
-    // Guilds get the URL as a separate message; DMs / group DMs put it in place.
+    // Guilds get the URL as a separate message; DMs / group DMs put it in
+    // place.
     guild_id: Option<Id<GuildMarker>>,
     // The message that will be updated and deleted
     response: Option<ProgressResponse>,

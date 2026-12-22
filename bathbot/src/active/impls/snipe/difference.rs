@@ -102,7 +102,8 @@ impl IActiveMessage for SnipeDifferencePagination {
                     None => write!(description, "Unclaimed until "),
                 },
                 Difference::Loss => match score.sniper.as_deref() {
-                    // should technically always be `Some` but huismetbenen is bugged
+                    // should technically always be `Some` but huismetbenen is
+                    // bugged
                     Some(name) => write!(
                         description,
                         "Sniped by [{name}]({OSU_BASE}u/{user_id}) ",

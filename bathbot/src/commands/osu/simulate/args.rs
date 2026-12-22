@@ -61,7 +61,8 @@ impl SimulateArg {
             Some("sliderends") => parse_slider_ends(rest).map(SimulateArg::SliderEnds),
             Some("largeticks") => parse_large_ticks(rest).map(SimulateArg::LargeTicks),
             Some("smallticks") => parse_small_ticks(rest).map(SimulateArg::SmallTicks),
-            // Manual parsing because `score` doesn't need a "recognize" function.
+            // Manual parsing because `score` doesn't need a "recognize"
+            // function.
             Some("score" | "legacyscore") => all_consuming::<_, _, NomError<_>, _>(ch::u32)(rest)
                 .map_err(|_| ParseError::Score)
                 .map(|(_, val)| SimulateArg::Score(val)),

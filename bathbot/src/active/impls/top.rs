@@ -174,7 +174,8 @@ impl TopPagination {
                 } else {
                     round(score.accuracy)
                 },
-                // currently ignoring classic scoring, should it be considered for mania?
+                // currently ignoring classic scoring, should it be considered
+                // for mania?
                 score = ScoreFormat(score.score),
                 n320 = stats.perfect,
                 n300 = stats.great,

@@ -47,7 +47,8 @@ impl IActiveMessage for RankingCountriesPagination {
                 150 => 4,
                 195 if !self.countries.contains_key(&195) => 4, // when going back to front
                 195 | 225 => 5,
-                // technically 6 but there are currently <250 countries so there is no page 6
+                // technically 6 but there are currently <250 countries so there
+                // is no page 6
                 240 => 5,
                 _ => bail!("Unexpected page index {}", pages.index()),
             };

@@ -458,7 +458,8 @@ async fn process_scores(
 
         let unchoked = match version {
             NochokeVersion::Unchoke if too_many_misses => None,
-            // Skip unchoking because it has too many misses or because its a convert
+            // Skip unchoking because it has too many misses or because its a
+            // convert
             NochokeVersion::Unchoke => IfFc::new(&score, &map)
                 .await
                 .map(|if_fc| Unchoked::new(if_fc, &score.mods, score.mode)),

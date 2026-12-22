@@ -35,7 +35,8 @@ pub struct MatchLiveChannelsInner {
 
 pub struct MatchEntry {
     pub tracked: TrackedMatch,
-    // Not a set since the list is expected to be very short and thus cheap to iterate over.
+    // Not a set since the list is expected to be very short and thus cheap to
+    // iterate over.
     /// Channels that are tracking the match
     pub channels: SmallVec<[Channel; 2]>,
 }
