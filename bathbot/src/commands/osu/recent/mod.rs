@@ -156,6 +156,7 @@ impl TryFrom<RecentBest> for TopArgs<'_> {
             sort_by: TopScoreOrder::Date,
             reverse: args.reverse.unwrap_or(false),
             perfect_combo: args.perfect_combo,
+            limit: None,
             index: args.index,
             query: args.query,
             size: args.size,
