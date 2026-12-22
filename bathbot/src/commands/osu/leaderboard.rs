@@ -29,7 +29,7 @@ use crate::{
     commands::utility::{SCORE_DATA_DESC, SCORE_DATA_HELP},
     core::commands::{CommandOrigin, prefix::Args},
     manager::{
-        MapError, Mods, OsuMap,
+        MapError, Mods, OrdrMapError, OsuMap,
         redis::osu::{CachedUser, UserArgs, UserArgsError},
     },
     util::{ChannelExt, InteractionCommandExt, interaction::InteractionCommand, osu::MapOrScore},
@@ -124,6 +124,8 @@ impl LeaderboardSort {
 #[derive(HasMods)]
 struct LeaderboardArgs<'a> {
     map: Option<MapIdType>,
+    /// An o!rdr link whose map still has to be looked up
+    ordr_link: Option<String>,
     mods: Option<Cow<'a, str>>,
     mode: Option<GameMode>,
     sort: LeaderboardSort,
@@ -137,6 +139,7 @@ impl<'m> LeaderboardArgs<'m> {
         mode: Option<GameMode>,
     ) -> Result<LeaderboardArgs<'m>, String> {
         let mut map = None;
+        let mut ordr_link = None;
         let mut mods = None;
 
         for arg in args.take(2) {
@@ -145,19 +148,21 @@ impl<'m> LeaderboardArgs<'m> {
                 .or_else(|| matcher::get_osu_mapset_id(arg).map(MapIdType::Set))
             {
                 map = Some(id);
+            } else if matcher::get_ordr_link(arg).is_some() {
+                ordr_link = Some(arg.to_owned());
             } else if matcher::get_mods(arg).is_some() {
                 mods = Some(arg.into());
             } else {
                 let content = format!(
                     "Failed to parse `{arg}`.\n\
-                    Must be either a map id, map url, or mods.",
+                    Must be either a map id, map url, o!rdr link, or mods.",
                 );
 
                 return Err(content);
             }
         }
 
-        if map.is_none() {
+        if map.is_none() && ordr_link.is_none() {
             match MapOrScore::find_in_msg(msg).await {
                 Some(MapOrScore::Map(id)) => map = Some(id),
                 Some(MapOrScore::Score { .. }) => {
@@ -173,6 +178,7 @@ impl<'m> LeaderboardArgs<'m> {
 
         Ok(Self {
             map,
+            ordr_link,
             mods,
             mode,
             sort,
@@ -185,6 +191,8 @@ impl<'a> TryFrom<Leaderboard<'a>> for LeaderboardArgs<'a> {
     type Error = &'static str;
 
     fn try_from(args: Leaderboard<'a>) -> Result<Self, Self::Error> {
+        let mut ordr_link = None;
+
         let map = match args.map {
             Some(map) => {
                 if let Some(id) = matcher::get_osu_map_id(&map)
@@ -192,6 +200,10 @@ impl<'a> TryFrom<Leaderboard<'a>> for LeaderboardArgs<'a> {
                     .or_else(|| matcher::get_osu_mapset_id(&map).map(MapIdType::Set))
                 {
                     Some(id)
+                } else if matcher::get_ordr_link(&map).is_some() {
+                    ordr_link = Some(map.into_owned());
+
+                    None
                 } else {
                     return Err(
                         "Failed to parse map url. Be sure you specify a valid map id or url to a map.",
@@ -203,6 +215,7 @@ impl<'a> TryFrom<Leaderboard<'a>> for LeaderboardArgs<'a> {
 
         Ok(Self {
             map,
+            ordr_link,
             mods: args.mods,
             mode: args.mode.map(GameMode::from),
             sort: args.sort.unwrap_or_default(),
@@ -348,7 +361,20 @@ async fn leaderboard(orig: CommandOrigin<'_>, args: LeaderboardArgs<'_>) -> Resu
 
     let owner = orig.user_id()?;
 
-    let map_id_fut = get_map_id(&orig, args.map);
+    let map = match args.ordr_link.as_deref() {
+        Some(link) => match Context::replay().map_id_from_video_url(link).await {
+            Ok(map_id) => Some(MapIdType::Map(map_id)),
+            Err(OrdrMapError::Report(err)) => {
+                let _ = orig.error(GENERAL_ISSUE).await;
+
+                return Err(err.wrap_err("Failed to get map of o!rdr link"));
+            }
+            Err(err) => return orig.error(err.content().unwrap_or(GENERAL_ISSUE)).await,
+        },
+        None => args.map,
+    };
+
+    let map_id_fut = get_map_id(&orig, map);
     let config_fut = Context::user_config().with_osu_id(owner);
 
     let (map_id_res, config_res) = tokio::join!(map_id_fut, config_fut);
