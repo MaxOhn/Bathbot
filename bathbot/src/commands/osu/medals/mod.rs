@@ -57,7 +57,7 @@ enum Medal_<'a> {
     #[command(name = "missing")]
     Missing(MedalMissing<'a>),
     #[command(name = "recent")]
-    Recent(MedalRecent<'a>),
+    Recent(MedalRecent_<'a>),
     #[command(name = "stats")]
     Stats(MedalStats<'a>),
 }
@@ -214,13 +214,14 @@ impl Default for MedalMissingOrder {
     }
 }
 
-#[derive(CommandModel, CreateCommand, Default, HasName)]
+#[derive(CreateCommand)]
 #[command(
     name = "recent",
     desc = "Display recent medals of a user",
     help = "Display a recently acquired medal of a user.\n\
     The solution, beatmaps, and comments are provided by [osekai](https://inex.osekai.net/)."
 )]
+#[allow(dead_code)]
 pub struct MedalRecent<'a> {
     #[command(desc = "Specify a username")]
     name: Option<Cow<'a, str>>,
@@ -230,6 +231,24 @@ pub struct MedalRecent<'a> {
     group: Option<MedalGroup>,
     #[command(desc = DISCORD_OPTION_DESC, help = DISCORD_OPTION_HELP)]
     discord: Option<Id<UserMarker>>,
+    #[command(
+        autocomplete = true,
+        desc = "Skip to the page of the medal with this name",
+        help = "Skip to the page of the medal with this name.\n\
+        Upper- and lowercase does not matter but punctuation is important.\n\
+        If specified, the `index` option is ignored."
+    )]
+    medal: Option<String>,
+}
+
+#[derive(CommandModel, HasName)]
+#[command(autocomplete = true)]
+pub struct MedalRecent_<'a> {
+    name: Option<Cow<'a, str>>,
+    index: Option<Cow<'a, str>>,
+    group: Option<MedalGroup>,
+    discord: Option<Id<UserMarker>>,
+    medal: AutocompleteValue<Cow<'a, str>>,
 }
 
 #[derive(CommandModel, CreateCommand, Default, HasName)]
