@@ -198,6 +198,9 @@ impl<'m> CompareScoreArgs<'m> {
                 map = Some(MapOrScore::Map(id));
             } else if let Some((id, mode)) = matcher::get_osu_score_id(arg) {
                 map = Some(MapOrScore::Score { id, mode })
+            } else if let Ok(id) = arg.parse::<u64>() {
+                // Too large to be a map id so it must be a raw score id
+                map = Some(MapOrScore::Score { id, mode: None });
             } else if matcher::get_mods(arg).is_some() {
                 mods = Some(arg.into());
             } else if let Some(id) = matcher::get_mention_user(arg) {
@@ -1141,5 +1144,63 @@ async fn prepare_graph(entry: &ScoreEmbedData) -> Option<(String, Vec<u8>)> {
 
             None
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::core::commands::prefix::ArgsNum;
+
+    fn parse(content: &str) -> CompareScoreArgs<'_> {
+        CompareScoreArgs::args(Args::new(content, ArgsNum::None), None)
+    }
+
+    #[test]
+    fn raw_score_id() {
+        let args = parse("6788629592");
+
+        assert!(matches!(
+            args.map,
+            Some(MapOrScore::Score {
+                id: 6788629592,
+                mode: None
+            })
+        ));
+        assert!(args.name.is_none());
+    }
+
+    #[test]
+    fn small_number_is_a_map_id() {
+        let args = parse("123");
+
+        assert!(matches!(
+            args.map,
+            Some(MapOrScore::Map(MapIdType::Map(123)))
+        ));
+    }
+
+    #[test]
+    fn score_url() {
+        let args = parse("https://osu.ppy.sh/scores/osu/6788629592");
+
+        assert!(matches!(
+            args.map,
+            Some(MapOrScore::Score {
+                id: 6788629592,
+                mode: Some(GameMode::Osu)
+            })
+        ));
+    }
+
+    #[test]
+    fn name_with_raw_score_id() {
+        let args = parse("peppy 6788629592");
+
+        assert_eq!(args.name.as_deref(), Some("peppy"));
+        assert!(matches!(
+            args.map,
+            Some(MapOrScore::Score { id: 6788629592, .. })
+        ));
     }
 }
