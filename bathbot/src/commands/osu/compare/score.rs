@@ -49,7 +49,7 @@ use crate::{
         prefix::{Args, ArgsNum},
     },
     manager::{
-        MapError, OsuMap,
+        MapError, OrdrMapError, OsuMap,
         redis::osu::{UserArgs, UserArgsError, UserArgsSlim},
     },
     util::{
@@ -172,6 +172,8 @@ pub struct CompareScore_<'a> {
 pub(super) struct CompareScoreArgs<'a> {
     name: Option<Cow<'a, str>>,
     map: Option<MapOrScore>,
+    /// An o!rdr link whose map still has to be looked up
+    ordr_link: Option<String>,
     difficulty: Option<String>,
     mode: Option<GameMode>,
     sort: Option<ScoreOrder>,
@@ -187,6 +189,7 @@ impl<'m> CompareScoreArgs<'m> {
         let mut name = None;
         let mut discord = None;
         let mut map = None;
+        let mut ordr_link = None;
         let mut mods = None;
         let index = args.num;
 
@@ -198,6 +201,8 @@ impl<'m> CompareScoreArgs<'m> {
                 map = Some(MapOrScore::Map(id));
             } else if let Some((id, mode)) = matcher::get_osu_score_id(arg) {
                 map = Some(MapOrScore::Score { id, mode })
+            } else if matcher::get_ordr_link(arg).is_some() {
+                ordr_link = Some(arg.to_owned());
             } else if matcher::get_mods(arg).is_some() {
                 mods = Some(arg.into());
             } else if let Some(id) = matcher::get_mention_user(arg) {
@@ -210,6 +215,7 @@ impl<'m> CompareScoreArgs<'m> {
         Self {
             name,
             map,
+            ordr_link,
             difficulty: None,
             mode,
             sort: None,
@@ -229,6 +235,8 @@ impl<'a> TryFrom<CompareScoreAutocomplete<'a>> for CompareScoreArgs<'a> {
     type Error = &'static str;
 
     fn try_from(args: CompareScoreAutocomplete<'a>) -> Result<Self, Self::Error> {
+        let mut ordr_link = None;
+
         let map = if let Some(arg) = args.map {
             if let Some(id) = matcher::get_osu_map_id(&arg)
                 .map(MapIdType::Map)
@@ -239,6 +247,10 @@ impl<'a> TryFrom<CompareScoreAutocomplete<'a>> for CompareScoreArgs<'a> {
                 Some(MapOrScore::Score { id, mode })
             } else if let Ok(id) = arg.parse::<u64>() {
                 Some(MapOrScore::Score { id, mode: None })
+            } else if matcher::get_ordr_link(&arg).is_some() {
+                ordr_link = Some(arg.into_owned());
+
+                None
             } else {
                 let content =
                     "Failed to parse map url. Be sure you specify a valid map id or url to a map.";
@@ -257,6 +269,7 @@ impl<'a> TryFrom<CompareScoreAutocomplete<'a>> for CompareScoreArgs<'a> {
         Ok(Self {
             name: args.name,
             map,
+            ordr_link,
             difficulty,
             mode: args.mode.map(GameMode::from),
             sort: args.sort,
@@ -294,7 +307,7 @@ async fn prefix_compare(
 ) -> Result<()> {
     let mut args = CompareScoreArgs::args(args, None);
 
-    if args.map.is_none() {
+    if args.map.is_none() && args.ordr_link.is_none() {
         args.map = MapOrScore::find_in_msg(msg).await;
     }
 
@@ -324,7 +337,7 @@ async fn prefix_comparetaiko(
 ) -> Result<()> {
     let mut args = CompareScoreArgs::args(args, Some(GameMode::Taiko));
 
-    if args.map.is_none() {
+    if args.map.is_none() && args.ordr_link.is_none() {
         args.map = MapOrScore::find_in_msg(msg).await;
     }
 
@@ -363,7 +376,7 @@ async fn prefix_comparectb(
 ) -> Result<()> {
     let mut args = CompareScoreArgs::args(args, Some(GameMode::Catch));
 
-    if args.map.is_none() {
+    if args.map.is_none() && args.ordr_link.is_none() {
         args.map = MapOrScore::find_in_msg(msg).await;
     }
 
@@ -393,7 +406,7 @@ async fn prefix_comparemania(
 ) -> Result<()> {
     let mut args = CompareScoreArgs::args(args, Some(GameMode::Mania));
 
-    if args.map.is_none() {
+    if args.map.is_none() && args.ordr_link.is_none() {
         args.map = MapOrScore::find_in_msg(msg).await;
     }
 
@@ -472,6 +485,7 @@ pub(super) async fn score(orig: CommandOrigin<'_>, args: CompareScoreArgs<'_>) -
     let CompareScoreArgs {
         sort,
         map,
+        ordr_link,
         index,
         difficulty,
         mode,
@@ -491,6 +505,19 @@ pub(super) async fn score(orig: CommandOrigin<'_>, args: CompareScoreArgs<'_>) -
             }
             Some(MapOrScore::Score { id, mode }) => {
                 return compare_from_score(orig, id, mode, settings, score_data).await;
+            }
+            None if ordr_link.is_some() => {
+                let link = ordr_link.as_deref().unwrap_or_default();
+
+                match Context::replay().map_id_from_video_url(link).await {
+                    Ok(map_id) => map_id,
+                    Err(OrdrMapError::Report(err)) => {
+                        let _ = orig.error(GENERAL_ISSUE).await;
+
+                        return Err(err.wrap_err("Failed to get map of o!rdr link"));
+                    }
+                    Err(err) => return orig.error(err.content().unwrap_or(GENERAL_ISSUE)).await,
+                }
             }
             None => {
                 let idx = match index {
@@ -1141,5 +1168,63 @@ async fn prepare_graph(entry: &ScoreEmbedData) -> Option<(String, Vec<u8>)> {
 
             None
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn parse(content: &str) -> CompareScoreArgs<'_> {
+        CompareScoreArgs::args(Args::new(content, ArgsNum::None), None)
+    }
+
+    #[test]
+    fn ordr_link_is_kept_for_lookup() {
+        let args = parse("https://link.issou.best/ynMAhC");
+
+        assert_eq!(
+            args.ordr_link.as_deref(),
+            Some("https://link.issou.best/ynMAhC")
+        );
+        assert!(args.map.is_none());
+        assert!(args.name.is_none());
+    }
+
+    #[test]
+    fn ordr_link_with_name_and_mods() {
+        let args = parse("peppy https://link.issou.best/ynMAhC +hd");
+
+        assert_eq!(args.name.as_deref(), Some("peppy"));
+        assert!(args.ordr_link.is_some());
+        assert_eq!(args.mods.as_deref(), Some("+hd"));
+    }
+
+    #[test]
+    fn ordr_watch_link_is_kept_for_lookup() {
+        let args = parse("https://ordr.issou.best/watch/Dkz6vj");
+
+        assert_eq!(
+            args.ordr_link.as_deref(),
+            Some("https://ordr.issou.best/watch/Dkz6vj")
+        );
+    }
+
+    #[test]
+    fn ordr_skin_link_is_not_a_render() {
+        let args = parse("https://link.issou.best/skin/123");
+
+        assert!(args.ordr_link.is_none());
+    }
+
+    #[test]
+    fn map_url_is_not_an_ordr_link() {
+        let args = parse("https://osu.ppy.sh/b/123");
+
+        assert!(args.ordr_link.is_none());
+        assert!(matches!(
+            args.map,
+            Some(MapOrScore::Map(MapIdType::Map(123)))
+        ));
     }
 }

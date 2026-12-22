@@ -114,6 +114,15 @@ pub fn get_osu_score_id(msg: &str) -> Option<(u64, Option<GameMode>)> {
         })
 }
 
+/// Extract the link id of an o!rdr watch-page url, e.g. `ynMAhC` from
+/// `https://link.issou.best/ynMAhC` or `https://ordr.issou.best/watch/ynMAhC`.
+pub fn get_ordr_link(msg: &str) -> Option<&str> {
+    ORDR_LINK_MATCHER
+        .captures(msg)
+        .and_then(|c| c.get(1))
+        .map(|link| link.as_str())
+}
+
 pub fn get_osu_match_id(msg: &str) -> Option<u32> {
     if let Ok(id) = msg.parse::<u32>() {
         return Some(id);
@@ -245,6 +254,9 @@ define_regex! {
 
     SEVEN_TWO_SEVEN: "(?P<num>7[.,]?2[.,]?7)";
 
+    // Does not match `https://link.issou.best/skin/123` which links to a skin
+    ORDR_LINK_MATCHER: r"^https?://(?:link\.issou\.best|ordr\.issou\.best/watch)/([A-Za-z0-9]+)/?(?:[?#].*)?$";
+
     OSU_SCORE_URL_MATCHER: r"https://osu\.ppy\.sh/scores/(?:(osu|taiko|mania|fruits)/)?(\d+)";
 
     APPROVED_SKIN_SITE: r"^https://(?:(?:www\.)?(?:drive\.google\.com|dropbox\.com|mega\.nz|mediafire\.com|(?:gist\.)?github\.com)/.*$|(?:skins\.osuck\.net/skins|osu\.ppy\.sh/community/forums/topics)/\d+.*|link.issou.best/skin/\d+$|skins\.osuck\.net/(?:authors|users)/\d+)";
@@ -255,6 +267,45 @@ define_regex! {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn parse_ordr_link() {
+        assert_eq!(
+            get_ordr_link("https://link.issou.best/ynMAhC"),
+            Some("ynMAhC")
+        );
+        assert_eq!(
+            get_ordr_link("https://link.issou.best/ynMAhC/"),
+            Some("ynMAhC")
+        );
+        assert_eq!(
+            get_ordr_link("http://link.issou.best/ynMAhC?t=5#x"),
+            Some("ynMAhC")
+        );
+    }
+
+    #[test]
+    fn parse_ordr_watch_link() {
+        assert_eq!(
+            get_ordr_link("https://ordr.issou.best/watch/Dkz6vj"),
+            Some("Dkz6vj")
+        );
+        assert_eq!(
+            get_ordr_link("https://ordr.issou.best/watch/Dkz6vj/"),
+            Some("Dkz6vj")
+        );
+    }
+
+    #[test]
+    fn ignore_other_ordr_urls() {
+        assert_eq!(get_ordr_link("https://link.issou.best/skin/123"), None);
+        assert_eq!(get_ordr_link("https://ordr.issou.best/renders"), None);
+        assert_eq!(get_ordr_link("https://ordr.issou.best/watch/"), None);
+        assert_eq!(get_ordr_link("https://ordr.issou.best/skins"), None);
+        assert_eq!(get_ordr_link("https://link.issou.best/"), None);
+        assert_eq!(get_ordr_link("ynMAhC"), None);
+        assert_eq!(get_ordr_link("https://osu.ppy.sh/b/123"), None);
+    }
 
     #[test]
     fn parse_user_url_by_id() {
