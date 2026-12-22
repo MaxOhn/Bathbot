@@ -32,7 +32,7 @@ impl TourneyBadges {
             || badge.starts_with("art contest")
             || badge.starts_with("aspire")
             || badge.starts_with("assessment")
-            || badge.starts_with("beatmap")
+            || badge.contains("beatmap")
             || badge.starts_with("community choice")
             || badge.starts_with("contrib")
             || badge.starts_with("centurion mapper")
@@ -50,7 +50,13 @@ impl TourneyBadges {
             || badge.starts_with("pending")
             || badge.starts_with("spotlight")
             || badge.contains("playlist")
-            || badge.contains("pickem"))
+            || badge.contains("pickem")
+            || badge.contains("mapping")
+            || badge.contains("storyboarding")
+            || badge.starts_with("a labour of love:")
+            || badge.starts_with("m2p:")
+            || badge.starts_with("newspaper")
+            || badge.starts_with("omc"))
     }
 }
 
@@ -92,6 +98,16 @@ mod tests {
             Innovative Storyboarding (osu!) Runner Up and Song Title Runner Up", // /u/2330619
             "Featured Artist Playlist Leader: osu! (June 2022)",               // /u/12736534
             "OWC 2022 Pickem Winner",                                          // /u/3149577
+            "German Beatmapping Contest 2020 Winner",
+            "osu! Japanese Beatmap Contest 2021 Winner",
+            "osu! Fan Cafe Mapping Contest 2023 Pro Winner",
+            "osu!taiko Mapping World Cup 2022 Winning Team",
+            "osb! Storyboarding Contest 2019 Winner",
+            "A Labour of Love: Overall Winner",
+            "M2P: Elite Panderer - Tier 1", // /u/5217107
+            "Newspaper Cup 2021 Vocal Winner",
+            "OMC 3 Professional Winner",
+            "OMC12 Winner: Tech Category",
         ];
 
         assert_eq!(TourneyBadges::count(badges), 0);
