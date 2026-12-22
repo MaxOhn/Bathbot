@@ -83,16 +83,31 @@ impl ClaimNameEmbed {
             };
 
             available_at_field(value)
-        } else if user.has_ranked_mapsets {
+        } else if user.has_ranked_or_loved_mapsets {
             let value = if is_prev_name {
                 format!(
-                    "{} has a different name now but they have ranked maps \
+                    "{} has a different name now but they have ranked or loved maps \
                     so `{name}` likely won't be released in the future",
                     user.username
                 )
             } else {
                 format!(
-                    "{} has ranked maps so that name likely won't be released in the future",
+                    "{} has ranked or loved maps so that name likely won't be released in the future",
+                    user.username
+                )
+            };
+
+            available_at_field(value)
+        } else if user.has_special_group {
+            let value = if is_prev_name {
+                format!(
+                    "{} has a different name now but they are in a special user group \
+                    so `{name}` likely won't be released in the future",
+                    user.username
+                )
+            } else {
+                format!(
+                    "{} is in a special user group so that name likely won't be released in the future",
                     user.username
                 )
             };
@@ -104,7 +119,8 @@ impl ClaimNameEmbed {
             available_at_field(value)
         } else if is_prev_name {
             let value = format!(
-                "{} has a different name now so `{name}` should be available",
+                "{} has a different name now so `{name}` may be available, \
+                but it could still be locked for up to 180 days after the name change",
                 user.username
             );
 

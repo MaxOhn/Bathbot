@@ -149,6 +149,12 @@ pub struct User {
     pub user_id: u32,
     #[rkyv(with = DerefAsString)]
     pub username: Username,
+    #[rkyv(with = DerefAsString)]
+    pub default_group: Box<str>,
+    pub is_admin: bool,
+    pub is_bng: bool,
+    pub is_gmt: bool,
+    pub is_nat: bool,
 
     #[rkyv(with = Map<BadgeRkyv>)]
     pub badges: Vec<Badge>,
@@ -194,6 +200,11 @@ impl ArchiveWith<UserExtended> for User {
             mode,
             user_id,
             username,
+            default_group,
+            is_admin,
+            is_bng,
+            is_gmt,
+            is_nat,
             badges,
             highest_rank,
             follower_count,
@@ -226,6 +237,11 @@ impl ArchiveWith<UserExtended> for User {
         user.mode.resolve(resolver.mode, mode);
         user.user_id.resolve(resolver.user_id, user_id);
         DerefAsString::resolve_with(&user.username, resolver.username, username);
+        DerefAsString::resolve_with(&user.default_group, resolver.default_group, default_group);
+        UnwrapOrDefault::resolve_with(&user.is_admin, resolver.is_admin, is_admin);
+        UnwrapOrDefault::resolve_with(&user.is_bng, resolver.is_bng, is_bng);
+        UnwrapOrDefault::resolve_with(&user.is_gmt, resolver.is_gmt, is_gmt);
+        UnwrapOrDefault::resolve_with(&user.is_nat, resolver.is_nat, is_nat);
         MapUnwrapOrDefault::<BadgeRkyv>::resolve_with(&user.badges, resolver.badges, badges);
         UnwrapOrDefault::resolve_with(
             &user.follower_count,
@@ -324,6 +340,11 @@ where
             mode: user.mode.serialize(serializer)?,
             user_id: user.user_id.serialize(serializer)?,
             username: DerefAsString::serialize_with(&user.username, serializer)?,
+            default_group: DerefAsString::serialize_with(&user.default_group, serializer)?,
+            is_admin: UnwrapOrDefault::serialize_with(&user.is_admin, serializer)?,
+            is_bng: UnwrapOrDefault::serialize_with(&user.is_bng, serializer)?,
+            is_gmt: UnwrapOrDefault::serialize_with(&user.is_gmt, serializer)?,
+            is_nat: UnwrapOrDefault::serialize_with(&user.is_nat, serializer)?,
             badges: MapUnwrapOrDefault::<BadgeRkyv>::serialize_with(&user.badges, serializer)?,
             highest_rank: MapNiche::<UserHighestRankRkyv, DateTimeRkyv>::serialize_with(
                 &user.highest_rank,
@@ -402,6 +423,11 @@ impl From<UserExtended> for User {
             mode: user.mode,
             user_id: user.user_id,
             username: user.username,
+            default_group: user.default_group.into_boxed_str(),
+            is_admin: user.is_admin.unwrap_or_default(),
+            is_bng: user.is_bng.unwrap_or_default(),
+            is_gmt: user.is_gmt.unwrap_or_default(),
+            is_nat: user.is_nat.unwrap_or_default(),
             badges: user.badges.unwrap_or_default(),
             highest_rank: user.highest_rank,
             follower_count: user.follower_count.unwrap_or_default(),

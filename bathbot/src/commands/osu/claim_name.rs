@@ -236,11 +236,14 @@ async fn claimname(orig: CommandOrigin<'_>, args: ClaimName<'_>) -> Result<()> {
     Ok(())
 }
 
+const DEFAULT_GROUP: &str = "default";
+
 pub struct ClaimNameUser {
     pub avatar_url: Box<str>,
     pub country_code: CountryCode,
     pub has_badges: bool,
-    pub has_ranked_mapsets: bool,
+    pub has_ranked_or_loved_mapsets: bool,
+    pub has_special_group: bool,
     pub highest_rank: Option<UserHighestRank>,
     pub last_visit: Option<OffsetDateTime>,
     pub statistics: Option<UserStatisticsRkyv>,
@@ -255,7 +258,13 @@ impl From<User> for ClaimNameUser {
             avatar_url: user.avatar_url,
             country_code: user.country_code,
             has_badges: !user.badges.is_empty(),
-            has_ranked_mapsets: user.ranked_mapset_count > 0,
+            has_ranked_or_loved_mapsets: user.ranked_mapset_count > 0
+                || user.loved_mapset_count > 0,
+            has_special_group: &*user.default_group != DEFAULT_GROUP
+                || user.is_admin
+                || user.is_bng
+                || user.is_gmt
+                || user.is_nat,
             highest_rank: user.highest_rank,
             last_visit: user.last_visit,
             statistics: user.statistics.as_ref().map(UserStatisticsRkyv::from),
@@ -271,7 +280,13 @@ impl From<CachedUser> for ClaimNameUser {
             avatar_url: user.avatar_url.as_ref().into(),
             country_code: user.country_code.as_str().into(),
             has_badges: !user.badges.is_empty(),
-            has_ranked_mapsets: user.ranked_mapset_count > 0,
+            has_ranked_or_loved_mapsets: user.ranked_mapset_count > 0
+                || user.loved_mapset_count > 0,
+            has_special_group: user.default_group.as_str() != DEFAULT_GROUP
+                || user.is_admin
+                || user.is_bng
+                || user.is_gmt
+                || user.is_nat,
             highest_rank: user
                 .highest_rank
                 .as_ref()

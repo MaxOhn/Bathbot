@@ -80,6 +80,10 @@ impl CachedUserExt for CachedUser {
                 scores_first_count: scores_first_count_seal,
                 pending_mapset_count: pending_mapset_count_seal,
                 statistics: statistics_seal,
+                is_admin: is_admin_seal,
+                is_bng: is_bng_seal,
+                is_gmt: is_gmt_seal,
+                is_nat: is_nat_seal,
                 avatar_url: _,
                 country_code: _,
                 join_date: _,
@@ -87,6 +91,7 @@ impl CachedUserExt for CachedUser {
                 mode: _,
                 user_id: _,
                 username: _,
+                default_group: _,
                 badges: _,
                 mapping_follower_count: _,
                 matchmaking_stats: _,
@@ -138,6 +143,10 @@ impl CachedUserExt for CachedUser {
             update_pod!(ranked_mapset_count: ranked_mapset_count_seal);
             update_pod!(scores_first_count: scores_first_count_seal);
             update_pod!(pending_mapset_count: pending_mapset_count_seal);
+            update_pod!(is_admin: is_admin_seal);
+            update_pod!(is_bng: is_bng_seal);
+            update_pod!(is_gmt: is_gmt_seal);
+            update_pod!(is_nat: is_nat_seal);
         });
     }
 }
