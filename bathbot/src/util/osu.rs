@@ -6,6 +6,7 @@ use std::{
     mem::MaybeUninit,
 };
 
+use bathbot_client::LazerboardTopCounts;
 use bathbot_model::{OsuStatsParams, ScoreSlim};
 use bathbot_psql::model::configs::ScoreData;
 use bathbot_util::{
@@ -179,6 +180,9 @@ pub struct TopCounts {
     pub top100s: Cow<'static, str>,
     pub top100s_rank: Option<String>,
     pub last_update: Option<OffsetDateTime>,
+    /// Whether the counts are of lazer scores from Lazerboard instead of the
+    /// scores from osustats.
+    pub lazerboard: bool,
 }
 
 impl TopCounts {
@@ -186,8 +190,45 @@ impl TopCounts {
         self.top100s.len()
     }
 
+    /// Request the counts from Lazerboard and fall back to osustats if
+    /// Lazerboard fails or does not know any scores of the user.
     pub async fn request(user: &CachedUser, mode: GameMode) -> Result<Self> {
+        let user_id = user.user_id.to_native();
+
+        match Context::client()
+            .get_lazerboard_top_counts(user_id, mode)
+            .await
+        {
+            Ok(Some(counts)) => return Ok(Self::from_lazerboard(counts)),
+            Ok(None) => debug!(user_id, ?mode, "No lazerboard scores, using osustats"),
+            Err(err) => warn!(
+                user_id,
+                ?mode,
+                ?err,
+                "Failed to get lazerboard top counts, using osustats"
+            ),
+        }
+
         Self::request_osustats(user, mode).await
+    }
+
+    fn from_lazerboard(counts: LazerboardTopCounts) -> Self {
+        let fmt = |count: u32| Cow::Owned(WithComma::new(count).to_string());
+
+        Self {
+            top1s: fmt(counts.top1),
+            top1s_rank: None,
+            top8s: fmt(counts.top8),
+            top8s_rank: None,
+            top25s: fmt(counts.top25),
+            top25s_rank: None,
+            top50s: fmt(counts.top50),
+            top50s_rank: None,
+            top100s: fmt(counts.top100),
+            top100s_rank: None,
+            last_update: None,
+            lazerboard: true,
+        }
     }
 
     async fn request_osustats(user: &CachedUser, mode: GameMode) -> Result<Self> {
@@ -267,6 +308,7 @@ impl TopCounts {
                 top100s: top100s.assume_init(),
                 top100s_rank: None,
                 last_update: None,
+                lazerboard: false,
             }
         };
 
@@ -324,6 +366,7 @@ impl IntoIterator for TopCounts {
             top100s,
             top100s_rank,
             last_update: _,
+            lazerboard: _,
         } = self;
 
         let top_n = [1, 8, 25, 50, 100];
@@ -396,6 +439,7 @@ impl<'a> IntoIterator for &'a TopCounts {
             top100s,
             top100s_rank,
             last_update: _,
+            lazerboard: _,
         } = self;
 
         let top_n = [1, 8, 25, 50, 100];
