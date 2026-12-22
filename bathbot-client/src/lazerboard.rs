@@ -41,7 +41,9 @@ impl Client {
         let body = StatsBody {
             modes: [mode as u8],
             rank_range: [1, 100],
-            exclude_converts: true,
+            // osustats includes converts so do the same. Otherwise taiko and
+            // catch counts would be a fraction of what osustats reports.
+            exclude_converts: false,
         };
 
         let json = serde_json::to_vec(&body).wrap_err("Failed to serialize lazerboard body")?;
