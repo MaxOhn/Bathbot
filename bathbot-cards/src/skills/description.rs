@@ -1,9 +1,24 @@
 use std::fmt::{Display, Formatter, Result as FmtResult};
 
 use rosu_v2::{
-    model::{GameMode, mods::GameModIntermode, score::Score},
+    model::{
+        GameMode,
+        mods::{GameModIntermode, GameMods},
+        score::Score,
+    },
     mods,
 };
+
+/// Whether the mods only consist of classic and touch device.
+///
+/// Neither of them changes how a score is played so a score with just those
+/// counts the same as one without any mods.
+fn is_nomod(mods: &GameMods) -> bool {
+    let ignored = mods.contains_intermode(GameModIntermode::Classic) as usize
+        + mods.contains_intermode(GameModIntermode::TouchDevice) as usize;
+
+    mods.len() == ignored
+}
 
 enum TitleDescription {
     NoMod,
@@ -115,14 +130,9 @@ impl TitleDescriptions {
 
             key_counts[idx] += 1;
 
-            if score.mods.contains_intermode(GameModIntermode::Classic) {
-                classic += 1;
+            classic += score.mods.contains_intermode(GameModIntermode::Classic) as usize;
 
-                if score.mods.len() == 1 {
-                    nomod += 1;
-                    continue;
-                }
-            } else if score.mods.is_empty() {
+            if is_nomod(&score.mods) {
                 nomod += 1;
                 continue;
             }
@@ -261,5 +271,28 @@ impl Display for TitleDescriptions {
         }
 
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use rosu_v2::mods;
+
+    use super::is_nomod;
+
+    #[test]
+    fn nomod() {
+        assert!(is_nomod(&mods!(Osu:)));
+        assert!(is_nomod(&mods!(Osu: CL)));
+        assert!(is_nomod(&mods!(Osu: TD)));
+        assert!(is_nomod(&mods!(Osu: TD CL)));
+    }
+
+    #[test]
+    fn not_nomod() {
+        assert!(!is_nomod(&mods!(Osu: HD)));
+        assert!(!is_nomod(&mods!(Osu: HD CL)));
+        assert!(!is_nomod(&mods!(Osu: TD HD)));
+        assert!(!is_nomod(&mods!(Osu: TD HD CL)));
     }
 }
