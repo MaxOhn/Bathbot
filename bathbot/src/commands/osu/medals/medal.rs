@@ -136,7 +136,7 @@ pub(super) async fn info(orig: CommandOrigin<'_>, args: MedalInfo_<'_>) -> Resul
 
 const SIMILARITY_THRESHOLD: f32 = 0.6;
 
-async fn no_medal(
+pub(super) async fn no_medal(
     orig: &CommandOrigin<'_>,
     name: &str,
     medals: &ArchivedVec<ArchivedOsekaiMedal>,

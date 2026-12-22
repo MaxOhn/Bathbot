@@ -1,9 +1,9 @@
-use std::{cmp::Reverse, collections::HashMap};
+use std::{cmp::Reverse, collections::HashMap, mem};
 
 use bathbot_macros::command;
 use bathbot_model::rosu_v2::user::MedalCompactRkyv;
 use bathbot_psql::model::configs::HideSolutions;
-use bathbot_util::{IntHasher, MessageBuilder, constants::GENERAL_ISSUE, matcher};
+use bathbot_util::{CowUtils, IntHasher, MessageBuilder, constants::GENERAL_ISSUE, matcher};
 use eyre::{Report, Result};
 use rand::{Rng, thread_rng};
 use rkyv::{
@@ -16,8 +16,9 @@ use rosu_v2::{
     request::UserId,
 };
 use time::OffsetDateTime;
+use twilight_interactions::command::AutocompleteValue;
 
-use super::{MedalEmbed, MedalRecent};
+use super::{MedalEmbed, MedalRecent_, handle_autocomplete, no_medal};
 use crate::{
     Context,
     active::{ActiveMessages, impls::MedalsRecentPagination},
@@ -37,9 +38,12 @@ use crate::{
 #[aliases("mr", "recentmedal")]
 #[group(AllModes)]
 async fn prefix_medalrecent(msg: &Message, mut args: Args<'_>) -> Result<()> {
-    let mut args_ = MedalRecent {
+    let mut args_ = MedalRecent_ {
+        name: None,
         index: args.num.to_string_opt().map(String::into),
-        ..Default::default()
+        group: None,
+        discord: None,
+        medal: AutocompleteValue::None,
     };
 
     if let Some(arg) = args.next() {
@@ -53,8 +57,19 @@ async fn prefix_medalrecent(msg: &Message, mut args: Args<'_>) -> Result<()> {
     recent(msg.into(), args_).await
 }
 
-pub(super) async fn recent(orig: CommandOrigin<'_>, args: MedalRecent<'_>) -> Result<()> {
+pub(super) async fn recent(orig: CommandOrigin<'_>, mut args: MedalRecent_<'_>) -> Result<()> {
     let owner = orig.user_id()?;
+
+    let medal_name = match mem::replace(&mut args.medal, AutocompleteValue::None) {
+        AutocompleteValue::None => None,
+        AutocompleteValue::Completed(name) => Some(name),
+        AutocompleteValue::Focused(name) => match &orig {
+            CommandOrigin::Interaction { command } => {
+                return handle_autocomplete(command, name).await;
+            }
+            CommandOrigin::Message { .. } => None,
+        },
+    };
 
     let user_id = match user_id!(orig, args) {
         Some(user_id) => user_id,
@@ -120,7 +135,42 @@ pub(super) async fn recent(orig: CommandOrigin<'_>, args: MedalRecent<'_>) -> Re
 
     user_medals.sort_unstable_by_key(|medal| Reverse(medal.achieved_at));
 
+    let medal_index = match medal_name.as_deref() {
+        Some(name) => {
+            let name = name.cow_to_ascii_lowercase();
+
+            let Some(medal) = all_medals
+                .iter()
+                .find(|medal| medal.name.to_ascii_lowercase() == name)
+            else {
+                return no_medal(&orig, name.as_ref(), &all_medals).await;
+            };
+
+            let medal_id = medal.medal_id.to_native();
+
+            match user_medals.iter().position(|m| m.medal_id == medal_id) {
+                Some(idx) => Some(idx),
+                None => {
+                    let content = format!(
+                        "`{}` has not achieved the medal `{}`{filtered}",
+                        user.username.as_str(),
+                        medal.name,
+                        filtered = if args.group.is_some() {
+                            " or it is not part of that group"
+                        } else {
+                            ""
+                        },
+                    );
+
+                    return orig.error(content).await;
+                }
+            }
+        }
+        None => None,
+    };
+
     let index = match args.index.as_deref() {
+        _ if medal_index.is_some() => medal_index.unwrap_or(0),
         Some("random" | "?") => match user_medals.is_empty() {
             false => thread_rng().gen_range(0..user_medals.len()),
             true => 0,
