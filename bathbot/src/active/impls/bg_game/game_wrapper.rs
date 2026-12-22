@@ -122,7 +122,17 @@ impl BackgroundGame {
                 *game_clone.write().await = game;
             }
 
-            Context::bg_games().write(&channel).await.remove();
+            // Only remove the registry entry if it still refers to this game,
+            // so a game started as a replacement is not removed by this game's
+            // cleanup
+            let mut guard = Context::bg_games().write(&channel).await;
+
+            if guard
+                .get()
+                .is_some_and(|bg| Arc::ptr_eq(&bg.game, &game_clone))
+            {
+                guard.remove();
+            }
         });
 
         Self { game, tx }
