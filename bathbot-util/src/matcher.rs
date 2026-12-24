@@ -141,7 +141,7 @@ pub fn get_mods(msg: &str) -> Option<ModSelection> {
                 let end_idx = s
                     .char_indices()
                     .nth(N - 1)
-                    .map_or_else(|| s.len(), |(idx, c)| idx + c.len_utf8());
+                    .map_or(s.len(), |(idx, c)| idx + c.len_utf8());
 
                 s.split_at(end_idx)
             }

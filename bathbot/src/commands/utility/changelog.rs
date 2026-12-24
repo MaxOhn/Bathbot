@@ -261,7 +261,7 @@ impl<'a> IssueReporter<'a> {
             .rsplit_once("by @")
             .map(|(_, reporter)| reporter)
             .filter(|reporter| !reporter.ends_with("adewanne3"))
-            .map_or_else(|| IssueReporter::Id(issue.id), IssueReporter::Name)
+            .map_or(IssueReporter::Id(issue.id), IssueReporter::Name)
     }
 }
 

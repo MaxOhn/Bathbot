@@ -106,7 +106,7 @@ unsafe fn _gestalt_pattern_matching(word_a: &str, word_b: &str, buf: &mut [u16])
 
 fn prefix(s: &str, len: usize) -> &str {
     let mut indices = s.char_indices();
-    let end = indices.nth(len).map_or_else(|| s.len(), |(i, _)| i);
+    let end = indices.nth(len).map_or(s.len(), |(i, _)| i);
 
     // SAFETY: `end` is provided by `char_indices` which ensues valid char
     // bounds
@@ -115,7 +115,7 @@ fn prefix(s: &str, len: usize) -> &str {
 
 fn suffix(s: &str, start: usize) -> &str {
     let mut indices = s.char_indices();
-    let start = indices.nth(start).map_or_else(|| s.len(), |(i, _)| i);
+    let start = indices.nth(start).map_or(s.len(), |(i, _)| i);
 
     // SAFETY: `start` is provided by `char_indices` which ensues valid char
     // bounds
