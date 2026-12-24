@@ -1,11 +1,16 @@
+/// Access slice without bounds-check
 macro_rules! get {
-    ($slice:ident[$idx:expr]) => {
+    ( $slice:ident[$idx:expr] ) => {
         unsafe { *$slice.get_unchecked($idx) }
+    };
+    ( &$slice:ident[$idx:expr] ) => {
+        unsafe { &*$slice.get_unchecked($idx) }
     };
 }
 
+/// Set slice item without bounds-check
 macro_rules! set {
-    ($slice:ident[$idx:expr] = $val:expr) => {
+    ( $slice:ident[$idx:expr] = $val:expr ) => {
         unsafe { *$slice.get_unchecked_mut($idx) = $val }
     };
 }
@@ -105,21 +110,15 @@ unsafe fn _gestalt_pattern_matching(word_a: &str, word_b: &str, buf: &mut [u16])
 }
 
 fn prefix(s: &str, len: usize) -> &str {
-    let mut indices = s.char_indices();
-    let end = indices.nth(len).map_or(s.len(), |(i, _)| i);
+    let end = s.char_indices().nth(len).map_or(s.len(), |(i, _)| i);
 
-    // SAFETY: `end` is provided by `char_indices` which ensues valid char
-    // bounds
-    unsafe { s.get_unchecked(..end) }
+    get!(&s[..end])
 }
 
 fn suffix(s: &str, start: usize) -> &str {
-    let mut indices = s.char_indices();
-    let start = indices.nth(start).map_or(s.len(), |(i, _)| i);
+    let start = s.char_indices().nth(start).map_or(s.len(), |(i, _)| i);
 
-    // SAFETY: `start` is provided by `char_indices` which ensues valid char
-    // bounds
-    unsafe { s.get_unchecked(start..) }
+    get!(&s[start..])
 }
 
 /// Caller must guarantee that buf.len >= 1 + max(chars(word_a), chars(word_b))
@@ -154,13 +153,13 @@ unsafe fn longest_common_substring<'w>(
     for (j, a) in word_a.chars().rev().enumerate() {
         for (i, b) in word_b.chars().enumerate() {
             if a != b {
-                unsafe { *buf.get_unchecked_mut(i) = 0 };
+                set!(buf[i] = 0);
 
                 continue;
             }
 
-            let val = unsafe { *buf.get_unchecked(i + 1) + 1 };
-            unsafe { *buf.get_unchecked_mut(i) = val };
+            let val = get!(buf[i + 1]) + 1;
+            set!(buf[i] = val);
 
             if val > len {
                 len = val;
