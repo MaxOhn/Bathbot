@@ -56,6 +56,8 @@ sites! {
     Github -> 5,
     Huismetbenen -> 2,
     KittenRoleplay -> 5,
+    // Lazerboard allows 60 requests per minute
+    Lazerboard -> 1,
     MissAnalyzer -> 5,
     Osekai -> 2,
     OsuAvatar -> 10,
