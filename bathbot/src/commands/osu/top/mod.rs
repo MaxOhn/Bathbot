@@ -89,6 +89,14 @@ pub struct Top {
     #[command(desc = "Filter out all scores that don't have a perfect combo")]
     perfect_combo: Option<bool>,
     #[command(
+        min_value = 1,
+        max_value = 200,
+        desc = "Only consider this many of the user's top scores",
+        help = "Only consider this many of the user's top scores, defaults to 200.\n\
+        For example `100` will sort and filter within the user's top100."
+    )]
+    limit: Option<u8>,
+    #[command(
         desc = "Size of the embed",
         help = "Size of the embed.\n\
         `Condensed` shows 10 scores, `Detailed` shows 5, and `Single` shows 1.\n\
@@ -486,6 +494,7 @@ pub struct TopArgs<'a> {
     pub sort_by: TopScoreOrder,
     pub reverse: bool,
     pub perfect_combo: Option<bool>,
+    pub limit: Option<u8>,
     pub index: Option<String>,
     pub query: Option<String>,
     pub size: Option<ListSize>,
@@ -653,6 +662,7 @@ impl<'m> TopArgs<'m> {
             sort_by: sort_by.unwrap_or_default().into(),
             reverse: reverse.unwrap_or(false),
             perfect_combo: None,
+            limit: None,
             index: num.to_string_opt(),
             query: None,
             size: None,
@@ -688,6 +698,7 @@ impl TryFrom<Top> for TopArgs<'static> {
             sort_by: args.sort.unwrap_or_default(),
             reverse: args.reverse.unwrap_or(false),
             perfect_combo: args.perfect_combo,
+            limit: args.limit,
             index: args.index,
             query: args.query,
             size: args.size,
@@ -779,8 +790,9 @@ pub(super) async fn top(orig: CommandOrigin<'_>, args: TopArgs<'_>) -> Result<()
 
     // Retrieve the user and their top scores
     let user_args = UserArgs::rosu_id(&user_id, mode).await;
+    let limit = args.limit.unwrap_or(200);
     let scores_fut = Context::osu_scores()
-        .top(200, legacy_scores)
+        .top(usize::from(limit), legacy_scores)
         .exec_with_user(user_args);
 
     let (user, scores) = match scores_fut.await {
@@ -836,8 +848,10 @@ pub(super) async fn top(orig: CommandOrigin<'_>, args: TopArgs<'_>) -> Result<()
             }
             Ok(n) => Some(n),
             Err(_) => {
-                let content = "Failed to parse index. \
-                Must be an integer between 1 and 200 or `random` / `?`.";
+                let content = format!(
+                    "Failed to parse index. \
+                    Must be an integer between 1 and {limit} or `random` / `?`."
+                );
 
                 return orig.error(content).await;
             }
@@ -1127,6 +1141,7 @@ fn write_content(
     if condition {
         Some(content_with_condition(args, amount))
     } else {
+        let limit = args.limit.unwrap_or(200);
         let genitive = if name.ends_with('s') { "" } else { "s" };
         let reverse = if args.reverse { "reversed " } else { "" };
 
@@ -1139,71 +1154,74 @@ fn write_content(
 
         let content = match args.sort_by {
             TopScoreOrder::Acc => {
-                format!("`{name}`'{genitive} top200 sorted by {reverse}accuracy:")
+                format!("`{name}`'{genitive} top{limit} sorted by {reverse}accuracy:")
             }
             TopScoreOrder::Ar => {
-                format!("`{name}`'{genitive} top200 sorted by {reverse}AR:")
+                format!("`{name}`'{genitive} top{limit} sorted by {reverse}AR:")
             }
             TopScoreOrder::Bpm => {
-                format!("`{name}`'{genitive} top200 sorted by {reverse}BPM:")
+                format!("`{name}`'{genitive} top{limit} sorted by {reverse}BPM:")
             }
             TopScoreOrder::Combo => {
-                format!("`{name}`'{genitive} top200 sorted by {reverse}combo:")
+                format!("`{name}`'{genitive} top{limit} sorted by {reverse}combo:")
             }
             TopScoreOrder::Cs => {
-                format!("`{name}`'{genitive} top200 sorted by {reverse}CS:")
+                format!("`{name}`'{genitive} top{limit} sorted by {reverse}CS:")
             }
             TopScoreOrder::Date if (args.reverse && index.is_some_and(|n| n <= 1)) => {
-                format!("Oldest score in `{name}`'{genitive} top200:")
+                format!("Oldest score in `{name}`'{genitive} top{limit}:")
             }
             TopScoreOrder::Date if (args.reverse && index.is_some_and(|n| n > 1)) => {
                 format!(
-                    "{index_string}{ordinal_suffix} oldest score in `{name}`'{genitive} top200:",
+                    "{index_string}{ordinal_suffix} oldest score in `{name}`'{genitive} top{limit}:",
                     index_string = index.unwrap()
                 )
             }
             TopScoreOrder::Date if args.reverse => {
-                format!("Oldest scores in `{name}`'{genitive} top200:")
+                format!("Oldest scores in `{name}`'{genitive} top{limit}:")
             }
             TopScoreOrder::Date if index.is_some_and(|n| n <= 1) => {
-                format!("Most recent score in `{name}`'{genitive} top200:")
+                format!("Most recent score in `{name}`'{genitive} top{limit}:")
             }
             TopScoreOrder::Date if index.is_some_and(|n| n > 1) => {
                 format!(
-                    "{index_string}{ordinal_suffix} most recent score in `{name}`'{genitive} top200:",
+                    "{index_string}{ordinal_suffix} most recent score in `{name}`'{genitive} top{limit}:",
                     index_string = index.unwrap()
                 )
             }
             TopScoreOrder::Date => {
-                format!("Most recent scores in `{name}`'{genitive} top200:")
+                format!("Most recent scores in `{name}`'{genitive} top{limit}:")
             }
             TopScoreOrder::Hp => {
-                format!("`{name}`'{genitive} top200 sorted by {reverse}HP:")
+                format!("`{name}`'{genitive} top{limit} sorted by {reverse}HP:")
             }
             TopScoreOrder::Length => {
-                format!("`{name}`'{genitive} top200 sorted by {reverse}length:")
+                format!("`{name}`'{genitive} top{limit} sorted by {reverse}length:")
             }
             TopScoreOrder::Misses => {
-                format!("`{name}`'{genitive} top200 sorted by {reverse}miss count:")
+                format!("`{name}`'{genitive} top{limit} sorted by {reverse}miss count:")
             }
             TopScoreOrder::ModsCount => {
-                format!("`{name}`'{genitive} top200 sorted by {reverse}amount of mods:")
+                format!("`{name}`'{genitive} top{limit} sorted by {reverse}amount of mods:")
             }
             TopScoreOrder::Od => {
-                format!("`{name}`'{genitive} top200 sorted by {reverse}OD:")
+                format!("`{name}`'{genitive} top{limit} sorted by {reverse}OD:")
             }
-            TopScoreOrder::Pp if !args.reverse => return None,
+            TopScoreOrder::Pp if !args.reverse && args.limit.is_none() => return None,
+            TopScoreOrder::Pp if !args.reverse => {
+                format!("`{name}`'{genitive} top{limit}:")
+            }
             TopScoreOrder::Pp => {
-                format!("`{name}`'{genitive} top200 sorted by reversed pp:")
+                format!("`{name}`'{genitive} top{limit} sorted by reversed pp:")
             }
             TopScoreOrder::RankedDate => {
-                format!("`{name}`'{genitive} top200 sorted by {reverse}ranked date:")
+                format!("`{name}`'{genitive} top{limit} sorted by {reverse}ranked date:")
             }
             TopScoreOrder::Score => {
-                format!("`{name}`'{genitive} top200 sorted by {reverse}score:")
+                format!("`{name}`'{genitive} top{limit} sorted by {reverse}score:")
             }
             TopScoreOrder::Stars => {
-                format!("`{name}`'{genitive} top200 sorted by {reverse}stars:")
+                format!("`{name}`'{genitive} top{limit} sorted by {reverse}stars:")
             }
         };
 
@@ -1287,6 +1305,10 @@ fn content_with_condition(args: &TopArgs<'_>, amount: usize) -> String {
         let _ = write!(content, " • `Perfect combo: {perfect_combo}`");
     }
 
+    if let Some(limit) = args.limit {
+        let _ = write!(content, " • `Top: {limit}`");
+    }
+
     if let Some(query) = args.query.as_deref() {
         TopCriteria::create(query).display(&mut content);
     }
@@ -1311,5 +1333,80 @@ impl From<&GuildConfig> for GuildValues {
             render_button: config.render_button,
             score_data: config.score_data,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{TopArgs, TopScoreOrder, write_content};
+
+    fn args(sort_by: TopScoreOrder, reverse: bool, limit: Option<u8>) -> TopArgs<'static> {
+        TopArgs {
+            name: None,
+            discord: None,
+            mode: None,
+            mods: None,
+            min_acc: None,
+            max_acc: None,
+            min_combo: None,
+            max_combo: None,
+            grade: None,
+            sort_by,
+            reverse,
+            perfect_combo: None,
+            limit,
+            index: None,
+            query: None,
+            size: None,
+            score_data: None,
+            has_dash_r: false,
+            has_dash_p_or_i: false,
+        }
+    }
+
+    #[test]
+    fn title_defaults_to_top200() {
+        let args = args(TopScoreOrder::Acc, false, None);
+
+        assert_eq!(
+            write_content("name", &args, 200, None).as_deref(),
+            Some("`name`'s top200 sorted by accuracy:")
+        );
+    }
+
+    #[test]
+    fn title_uses_limit() {
+        let args = args(TopScoreOrder::Acc, false, Some(100));
+
+        assert_eq!(
+            write_content("name", &args, 100, None).as_deref(),
+            Some("`name`'s top100 sorted by accuracy:")
+        );
+
+        let args = super::TopArgs {
+            reverse: true,
+            ..args
+        };
+
+        assert_eq!(
+            write_content("name", &args, 100, None).as_deref(),
+            Some("`name`'s top100 sorted by reversed accuracy:")
+        );
+    }
+
+    #[test]
+    fn plain_pp_order_only_has_a_title_with_limit() {
+        let args = args(TopScoreOrder::Pp, false, None);
+        assert_eq!(write_content("name", &args, 200, None), None);
+
+        let args = super::TopArgs {
+            limit: Some(50),
+            ..args
+        };
+
+        assert_eq!(
+            write_content("name", &args, 50, None).as_deref(),
+            Some("`name`'s top50:")
+        );
     }
 }
