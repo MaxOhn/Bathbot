@@ -46,6 +46,11 @@ impl Client {
     ) -> Result<Self> {
         ClientMetrics::init();
 
+        #[expect(
+            deprecated,
+            reason = "ring is the provider twilight-gateway/http also use; \
+                     aws-lc-rs would require a C toolchain and mix providers"
+        )]
         let crypto_provider = rustls::crypto::ring::default_provider();
 
         let https = HttpsConnectorBuilder::new()
@@ -374,6 +379,11 @@ mod tests {
         let token_requested = Arc::new(AtomicBool::new(false));
         let port = start_mock_twitch(token_requested.clone()).await;
 
+        #[expect(
+            deprecated,
+            reason = "ring is the provider twilight-gateway/http also use; \
+                     aws-lc-rs would require a C toolchain and mix providers"
+        )]
         let crypto_provider = rustls::crypto::ring::default_provider();
         let https = HttpsConnectorBuilder::new()
             .with_provider_and_webpki_roots(crypto_provider)

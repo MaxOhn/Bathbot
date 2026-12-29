@@ -52,6 +52,11 @@ impl AppStateBuilder {
             redirect_base,
         } = self;
 
+        #[expect(
+            deprecated,
+            reason = "ring is the provider twilight-gateway/http also use; \
+                     aws-lc-rs would require a C toolchain and mix providers"
+        )]
         let crypto_provider = rustls::crypto::ring::default_provider();
 
         let https = HttpsConnectorBuilder::new()
