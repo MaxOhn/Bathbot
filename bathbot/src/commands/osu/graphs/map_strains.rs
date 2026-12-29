@@ -1,9 +1,8 @@
-use std::{borrow::Cow, cell::RefCell, mem, rc::Rc, time::Duration};
+use std::{borrow::Cow, cell::RefCell, rc::Rc, time::Duration};
 
 use bathbot_macros::command;
 use bathbot_model::command_fields::GameModeOption;
 use bathbot_util::{matcher, osu::MapIdType};
-use enterpolation::{Curve, linear::Linear};
 use eyre::{ContextCompat, Result, WrapErr};
 use plotters::{
     coord::{Shift, types::RangedCoordf64},
@@ -11,10 +10,11 @@ use plotters::{
 };
 use plotters_skia::SkiaBackend;
 use rosu_pp::{
-    Beatmap, Difficulty, any::Strains, catch::CatchStrains, mania::ManiaStrains, osu::OsuStrains,
-    taiko::TaikoStrains,
+    Beatmap, Difficulty,
+    any::{StrainSegment, Strains},
+    osu::OsuStrains,
 };
-use rosu_v2::prelude::GameMods;
+use rosu_v2::prelude::{GameMod, GameMods};
 use skia_safe::{BlendMode, EncodedImageFormat, surfaces};
 use twilight_model::{channel::Message, guild::Permissions};
 
@@ -167,50 +167,40 @@ pub async fn map_strains_graph(
     w: u32,
     h: u32,
 ) -> Result<Vec<u8>> {
-    let strains = GraphStrains::new(map, mods)?;
+    // Always show the flashlight strains. Without adding it explicitly, the
+    // flashlight segments would be all zero.
+    let mut mods = mods;
+    mods.insert(GameMod::FlashlightOsu(Default::default()));
+
+    let mut strains = Difficulty::new()
+        .mods(mods)
+        .checked_strains(map)
+        .context("Skip strain calculation because map is too suspicious")?;
+
+    if let Strains::Osu(OsuStrains {
+        aim,
+        aim_no_sliders,
+        ..
+    }) = &mut strains
+    {
+        aim.iter()
+            .zip(aim_no_sliders.iter_mut())
+            .for_each(|(aim, no_sliders)| {
+                no_sliders.strain = aim.strain - no_sliders.strain;
+            });
+    }
+
     let cover_res = get_map_cover(cover_url, w, h).await;
 
-    let last_timestamp = ((NEW_STRAIN_COUNT - 2) as f64
-        * strains.strains.section_len()
-        * strains.strains_count as f64)
-        / NEW_STRAIN_COUNT as f64;
-
-    let max_strain = match &strains.strains {
-        Strains::Osu(OsuStrains {
-            aim,
-            aim_no_sliders,
-            speed,
-            flashlight,
-        }) => aim
-            .iter()
-            .zip(aim_no_sliders)
-            .zip(speed)
-            .zip(flashlight)
-            .fold(0.0_f64, |max, (((a, b), c), d)| {
-                max.max(*a).max(*b).max(*c).max(*d)
-            }),
-        Strains::Taiko(TaikoStrains {
-            color,
-            reading,
-            rhythm,
-            stamina,
-            single_color_stamina,
-        }) => color
-            .iter()
-            .zip(rhythm)
-            .zip(stamina)
-            .zip(single_color_stamina)
-            .zip(reading)
-            .fold(0.0_f64, |max, ((((a, b), c), d), e)| {
-                max.max(*a).max(*b).max(*c).max(*d).max(*e)
-            }),
-        Strains::Catch(CatchStrains { movement }) => movement
-            .iter()
-            .fold(0.0_f64, |max, strain| max.max(*strain)),
-        Strains::Mania(ManiaStrains { strains }) => {
-            strains.iter().fold(0.0_f64, |max, strain| max.max(*strain))
-        }
-    };
+    let (last_timestamp, max_strain) = strain_segments(&strains).into_iter().flatten().fold(
+        (f64::MIN, f64::MIN),
+        |(tstamp, strain), segment| {
+            (
+                f64::max(tstamp, segment.end),
+                f64::max(strain, segment.strain),
+            )
+        },
+    );
 
     if max_strain <= f64::EPSILON {
         bail!("no non-zero strain point");
@@ -276,7 +266,15 @@ pub async fn map_strains_graph(
             .draw()
             .wrap_err("Failed to draw mesh")?;
 
-        draw_mode_strains(&backend, &mut chart, strains, &legend_area, &text_style)?;
+        draw_mode_strains(
+            &backend,
+            &mut chart,
+            &strains,
+            &legend_area,
+            &text_style,
+            last_timestamp,
+            (w / 4) as usize,
+        )?;
     }
 
     let png_bytes = surface
@@ -288,59 +286,102 @@ pub async fn map_strains_graph(
     Ok(png_bytes)
 }
 
+fn strain_segments(strains: &Strains) -> Vec<&[StrainSegment]> {
+    match strains {
+        Strains::Osu(strains) => vec![
+            &strains.aim[..],
+            &strains.aim_no_sliders[..],
+            &strains.speed[..],
+            &strains.flashlight[..],
+            &strains.reading[..],
+        ],
+        Strains::Taiko(strains) => vec![
+            &strains.color[..],
+            &strains.reading[..],
+            &strains.rhythm[..],
+            &strains.stamina[..],
+            &strains.single_color_stamina[..],
+        ],
+        Strains::Catch(strains) => vec![&strains.movement[..]],
+        Strains::Mania(strains) => vec![&strains.strains[..]],
+    }
+}
+
+/// Resample piecewise-constant strain segments onto a uniform time grid so
+/// that the point count stays around the chart's pixel width no matter how
+/// many objects the map has.
+///
+/// The maximum strain of each bucket is kept so thin spikes between grid
+/// points are not lost to aliasing.
+fn resample_segments(
+    segments: &[StrainSegment],
+    last_timestamp: f64,
+    buckets: usize,
+) -> Vec<(f64, f64)> {
+    let dt = last_timestamp / buckets as f64;
+    let mut maxes = vec![0.0; buckets + 1];
+
+    for segment in segments {
+        let start = f64::clamp(f64::floor(segment.start / dt), 0.0, buckets as f64) as usize;
+        let end = f64::clamp(f64::floor(segment.end / dt), 0.0, buckets as f64) as usize;
+
+        for max in &mut maxes[start..=end] {
+            *max = f64::max(*max, segment.strain);
+        }
+    }
+
+    (0..=buckets)
+        .map(|bucket| (bucket as f64 * dt, maxes[bucket]))
+        .collect()
+}
+
 fn draw_mode_strains(
     backend: &Rc<RefCell<SkiaBackend<'_>>>,
     chart: &mut ChartContext<'_, SkiaBackend<'_>, Cartesian2d<RangedCoordf64, RangedCoordf64>>,
-    strains: GraphStrains,
+    strains: &Strains,
     legend_area: &DrawingArea<SkiaBackend<'_>, Shift>,
     text_style: &TextStyle<'_>,
+    last_timestamp: f64,
+    buckets: usize,
 ) -> Result<()> {
-    let GraphStrains {
-        strains,
-        strains_count,
-    } = strains;
-
-    let orig_count = strains_count as f64;
-
-    let new_count = match strains {
-        Strains::Osu(ref strains) => strains.aim.len(),
-        Strains::Taiko(ref strains) => strains.color.len(),
-        Strains::Catch(ref strains) => strains.movement.len(),
-        Strains::Mania(ref strains) => strains.strains.len(),
-    } as f64;
-
-    let section_len = strains.section_len();
-
     let mut legend_x: i32 = 8;
 
-    let factor = section_len * orig_count / new_count;
-
     macro_rules! draw_line {
-        ( $label:literal, $strains:expr, $color:ident ) => {{
-            draw_series(backend, chart, &$strains, $label, factor, $color)?;
-            draw_line(legend_area, $label, $color, text_style, &mut legend_x)?;
+        ( $label:literal, $segments:expr, $color:ident ) => {{
+            if !$segments.is_empty() {
+                draw_series(
+                    backend,
+                    chart,
+                    $segments,
+                    $label,
+                    $color,
+                    last_timestamp,
+                    buckets,
+                )?;
+                draw_line(legend_area, $label, $color, text_style, &mut legend_x)?;
+            }
         }};
     }
 
     fn draw_series(
         backend: &Rc<RefCell<SkiaBackend<'_>>>,
         chart: &mut ChartContext<'_, SkiaBackend<'_>, Cartesian2d<RangedCoordf64, RangedCoordf64>>,
-        strains: &[f64],
+        segments: &[StrainSegment],
         label: &str,
-        factor: f64,
         color: RGBColor,
+        last_timestamp: f64,
+        buckets: usize,
     ) -> Result<()> {
         backend
             .borrow_mut()
             .set_blend_mode(Some(BlendMode::Lighten));
 
-        let timestamp_iter = strains
-            .iter()
-            .enumerate()
-            .map(move |(i, strain)| (i as f64 * factor, *strain));
-
-        let series = AreaSeries::new(timestamp_iter, 0.0, color.mix(0.20))
-            .border_style(color.stroke_width(2));
+        let series = AreaSeries::new(
+            resample_segments(segments, last_timestamp, buckets),
+            0.0,
+            color.mix(0.20),
+        )
+        .border_style(color.stroke_width(2));
 
         chart
             .draw_series(series)
@@ -393,107 +434,26 @@ fn draw_mode_strains(
 
     match strains {
         Strains::Osu(strains) => {
-            draw_line!("Aim", strains.aim, CYAN);
-            draw_line!("Aim (Sliders)", strains.aim_no_sliders, GREEN);
-            draw_line!("Speed", strains.speed, RED);
-            draw_line!("Flashlight", strains.flashlight, MAGENTA);
+            draw_line!("Aim", &strains.aim, CYAN);
+            draw_line!("Aim (Sliders)", &strains.aim_no_sliders, GREEN);
+            draw_line!("Speed", &strains.speed, RED);
+            draw_line!("Flashlight", &strains.flashlight, MAGENTA);
+            draw_line!("Reading", &strains.reading, YELLOW);
         }
         Strains::Taiko(strains) => {
-            draw_line!("Stamina", strains.stamina, RED);
-            draw_line!("Stamina (Single color)", strains.single_color_stamina, BLUE);
-            draw_line!("Color", strains.color, YELLOW);
-            draw_line!("Rhythm", strains.rhythm, CYAN);
-            draw_line!("Reading", strains.reading, GREEN);
+            draw_line!("Stamina", &strains.stamina, RED);
+            draw_line!(
+                "Stamina (Single color)",
+                &strains.single_color_stamina,
+                BLUE
+            );
+            draw_line!("Color", &strains.color, YELLOW);
+            draw_line!("Rhythm", &strains.rhythm, CYAN);
+            draw_line!("Reading", &strains.reading, GREEN);
         }
-        Strains::Catch(strains) => draw_line!("Movement", strains.movement, CYAN),
-        Strains::Mania(strains) => draw_line!("Strain", strains.strains, MAGENTA),
+        Strains::Catch(strains) => draw_line!("Movement", &strains.movement, CYAN),
+        Strains::Mania(strains) => draw_line!("Strain", &strains.strains, MAGENTA),
     }
 
     Ok(())
-}
-
-const NEW_STRAIN_COUNT: usize = 200;
-
-struct GraphStrains {
-    /// Smoothed strain values
-    strains: Strains,
-    /// The initial amount of strains
-    strains_count: usize,
-}
-
-impl GraphStrains {
-    fn new(map: &Beatmap, mods: GameMods) -> Result<Self> {
-        let mut strains = Difficulty::new()
-            .mods(mods)
-            .checked_strains(map)
-            .context("Skip strain calculation because map is too suspicious")?;
-
-        let section_len = strains.section_len();
-
-        let strains_count = match strains {
-            Strains::Osu(ref strains) => strains.aim.len(),
-            Strains::Taiko(ref strains) => strains.color.len(),
-            Strains::Catch(ref strains) => strains.movement.len(),
-            Strains::Mania(ref strains) => strains.strains.len(),
-        };
-
-        let create_curve = |strains: Vec<f64>| {
-            Linear::builder()
-                .elements(strains)
-                .equidistant()
-                .distance(0.0, section_len)
-                .build()
-                .map(|curve| curve.take(NEW_STRAIN_COUNT).collect())
-        };
-
-        match &mut strains {
-            Strains::Osu(OsuStrains {
-                aim,
-                aim_no_sliders,
-                speed,
-                flashlight,
-            }) => {
-                aim.iter()
-                    .zip(aim_no_sliders.iter_mut())
-                    .for_each(|(aim, no_slider)| *no_slider = *aim - *no_slider);
-
-                *aim = create_curve(mem::take(aim)).wrap_err("Failed to build aim curve")?;
-                *aim_no_sliders = create_curve(mem::take(aim_no_sliders))
-                    .wrap_err("Failed to build aim_no_sliders curve")?;
-                *speed = create_curve(mem::take(speed)).wrap_err("Failed to build speed curve")?;
-                *flashlight = create_curve(mem::take(flashlight))
-                    .wrap_err("Failed to build flashlight curve")?;
-            }
-            Strains::Taiko(TaikoStrains {
-                color,
-                reading,
-                rhythm,
-                stamina,
-                single_color_stamina,
-            }) => {
-                *color = create_curve(mem::take(color)).wrap_err("Failed to build color curve")?;
-                *rhythm =
-                    create_curve(mem::take(rhythm)).wrap_err("Failed to build rhythm curve")?;
-                *stamina =
-                    create_curve(mem::take(stamina)).wrap_err("Failed to build stamina curve")?;
-                *single_color_stamina = create_curve(mem::take(single_color_stamina))
-                    .wrap_err("Failed to build single color stamina curve")?;
-                *reading =
-                    create_curve(mem::take(reading)).wrap_err("Failed to build reading curve")?;
-            }
-            Strains::Catch(CatchStrains { movement }) => {
-                *movement =
-                    create_curve(mem::take(movement)).wrap_err("Failed to build movement curve")?;
-            }
-            Strains::Mania(ManiaStrains { strains }) => {
-                *strains =
-                    create_curve(mem::take(strains)).wrap_err("Failed to build strains curve")?;
-            }
-        }
-
-        Ok(Self {
-            strains,
-            strains_count,
-        })
-    }
 }

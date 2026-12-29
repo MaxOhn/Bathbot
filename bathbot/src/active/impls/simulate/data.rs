@@ -292,7 +292,7 @@ impl SimulateData {
                 }
             },
             TopOldVersion::Osu(TopOldOsuVersion::March25October25) => simulate! {
-                rosu_pp_older::osu_2025::OsuPP {
+                rosu_pp_older::osu_2025_march::OsuPP {
                     combo: combo,
                     n300: n300,
                     n100: n100,
@@ -311,7 +311,28 @@ impl SimulateData {
                     fallible: true,
                 }
             },
-            TopOldVersion::Osu(TopOldOsuVersion::October25Now) => simulate! {
+            TopOldVersion::Osu(TopOldOsuVersion::October25July26) => simulate! {
+                rosu_pp_older::osu_2025_october::OsuPP {
+                    combo: combo,
+                    n300: n300,
+                    n100: n100,
+                    n50: n50,
+                    misses: n_miss,
+                    slider_end_hits: n_slider_ends,
+                    small_tick_hits: n_slider_ends,
+                    large_tick_hits: n_large_ticks,
+                    legacy_total_score: score,
+                    clock_rate: clock_rate as f64,
+                    @A accuracy: acc as f64,
+                } => {
+                    mods: mods.clone(),
+                    max_new: map,
+                    with_diff: true,
+                    with_lazer: true,
+                    fallible: true,
+                }
+            },
+            TopOldVersion::Osu(TopOldOsuVersion::July26Now) => simulate! {
                 rosu_pp::osu::OsuPerformance {
                     combo: combo,
                     n300: n300,
@@ -387,7 +408,7 @@ impl SimulateData {
                 }
             },
             TopOldVersion::Taiko(TopOldTaikoVersion::March25October25) => simulate! {
-                rosu_pp_older::taiko_2025::TaikoPP {
+                rosu_pp_older::taiko_2025_march::TaikoPP {
                     combo: combo,
                     n300: n300,
                     n100: n100,
@@ -401,7 +422,22 @@ impl SimulateData {
                     fallible: true,
                 }
             },
-            TopOldVersion::Taiko(TopOldTaikoVersion::October25Now) => simulate! {
+            TopOldVersion::Taiko(TopOldTaikoVersion::October25July26) => simulate! {
+                rosu_pp_older::taiko_2025_october::TaikoPP {
+                    combo: combo,
+                    n300: n300,
+                    n100: n100,
+                    misses: n_miss,
+                    clock_rate: clock_rate as f64,
+                    @A accuracy: acc as f64,
+                } => {
+                    mods: mods.clone(),
+                    max_new: map,
+                    with_diff: true,
+                    fallible: true,
+                }
+            },
+            TopOldVersion::Taiko(TopOldTaikoVersion::July26Now) => simulate! {
                 rosu_pp::taiko::TaikoPerformance {
                     combo: combo,
                     n300: n300,
@@ -463,7 +499,24 @@ impl SimulateData {
                     fallible: true,
                 }
             },
-            TopOldVersion::Catch(TopOldCatchVersion::October25Now) => simulate! {
+            TopOldVersion::Catch(TopOldCatchVersion::October25July26) => simulate! {
+                rosu_pp_older::fruits_2025_october::FruitsPP {
+                    combo: combo,
+                    fruits: n300,
+                    droplets: n100,
+                    tiny_droplets: n50,
+                    misses: n_miss,
+                    tiny_droplet_misses: n_katu,
+                    clock_rate: clock_rate as f64,
+                    @A accuracy: acc as f64,
+                } => {
+                    mods: mods.clone(),
+                    max_new: map,
+                    with_diff: true,
+                    fallible: true,
+                }
+            },
+            TopOldVersion::Catch(TopOldCatchVersion::July26Now) => simulate! {
                 rosu_pp::catch::CatchPerformance {
                     combo: combo,
                     fruits: n300,
@@ -568,16 +621,19 @@ impl SimulateData {
                         TopOldOsuVersion::September22October24
                             | TopOldOsuVersion::October24March25
                             | TopOldOsuVersion::March25October25
-                            | TopOldOsuVersion::October25Now
+                            | TopOldOsuVersion::October25July26
+                            | TopOldOsuVersion::July26Now
                     ) | TopOldVersion::Taiko(
                         TopOldTaikoVersion::September22October24
                             | TopOldTaikoVersion::October24March25
                             | TopOldTaikoVersion::March25October25
-                            | TopOldTaikoVersion::October25Now
+                            | TopOldTaikoVersion::October25July26
+                            | TopOldTaikoVersion::July26Now
                     ) | TopOldVersion::Catch(
                         TopOldCatchVersion::May20October24
                             | TopOldCatchVersion::October24October25
-                            | TopOldCatchVersion::October25Now
+                            | TopOldCatchVersion::October25July26
+                            | TopOldCatchVersion::July26Now
                     ) | TopOldVersion::Mania(
                         TopOldManiaVersion::October22October24 | TopOldManiaVersion::October24Now
                     )
@@ -619,7 +675,7 @@ impl SimulateData {
         let score = self.score.filter(|_| {
             matches!(
                 self.version,
-                TopOldVersion::Osu(TopOldOsuVersion::October25Now)
+                TopOldVersion::Osu(TopOldOsuVersion::October25July26 | TopOldOsuVersion::July26Now)
             ) && (!self.set_on_lazer
                 || self
                     .mods

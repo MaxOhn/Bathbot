@@ -18,7 +18,6 @@ bitflags = { workspace = true }
 bytes = { workspace = true }
 console-subscriber = { version = "0.4.1", optional = true }
 dotenvy = { workspace = true }
-enterpolation = { workspace = true }
 enum_dispatch = { workspace = true }
 eyre = { workspace = true }
 flexmap = { workspace = true }

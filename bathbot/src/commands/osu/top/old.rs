@@ -72,10 +72,11 @@ pub enum TopOld<'a> {
     - 2021: [High AR nerf, NF & SO buff, speed & acc adjustment](https://osu.ppy.sh/home/news/2021-01-14-performance-points-updates)\n\
     - 2021: [Diff spike nerf, AR buff, FL-AR adjust](https://osu.ppy.sh/home/news/2021-07-27-performance-points-star-rating-updates)\n\
     - 2021: [Rhythm buff, slider buff, FL skill](https://osu.ppy.sh/home/news/2021-11-09-performance-points-star-rating-updates)\n\
-    - 2022: [Aim buff, doubletap detection improvement, low AR nerf, FL adjustments](https://osu.ppy.sh/home/news/2022-09-30-changes-to-osu-sr-and-pp)\n
+    - 2022: [Aim buff, doubletap detection improvement, low AR nerf, FL adjustments](https://osu.ppy.sh/home/news/2022-09-30-changes-to-osu-sr-and-pp)\n\
     - 2024: [Combo scale removal, improved rhythm complexity, slider pp](https://osu.ppy.sh/home/news/2024-10-28-performance-points-star-rating-updates)\n\
     - 2025: [Aim nerf, n50s adjustment](https://osu.ppy.sh/home/news/2025-03-06-performance-points-star-rating-updates)\n\
-    - 2025: [Slider break estimation, precision buff, HD rebalance](https://osu.ppy.sh/home/news/2025-10-29-performance-points-star-rating-updates)"
+    - 2025: [Slider break estimation, precision buff, HD rebalance](https://osu.ppy.sh/home/news/2025-10-29-performance-points-star-rating-updates)\n\
+    - 2026: [Reading skill, harmonic speed summation, variable-length strains, flow aim](https://osu.ppy.sh/home/news/2026-07-03-performance-points-star-rating-updates)"
 )]
 pub struct TopOldOsu<'a> {
     #[command(desc = "Choose which version should replace the current pp system")]
@@ -145,8 +146,10 @@ pub enum TopOldOsuVersion {
     October24March25,
     #[option(name = "March 2025 - October 2025", value = "march25_october25")]
     March25October25,
-    #[option(name = "October 2025 - Now", value = "october25_now")]
-    October25Now,
+    #[option(name = "October 2025 - July 2026", value = "october25_july26")]
+    October25July26,
+    #[option(name = "July 2026 - Now", value = "july26_now")]
+    July26Now,
 }
 
 impl TryFrom<i32> for TopOldOsuVersion {
@@ -174,9 +177,10 @@ impl TryFrom<i32> for TopOldOsuVersion {
             2023 | 23 => Ok(Self::September22October24),
             2024 | 24 => Ok(Self::October24March25),
             2025 | 25 => Ok(Self::March25October25),
+            2026 | 26 => Ok(Self::October25July26),
             i32::MIN..=2006 => Err("osu! was not a thing until september 2007.\n\
                 The first available pp system is from 2014."),
-            _ => Ok(Self::October25Now),
+            _ => Ok(Self::July26Now),
         }
     }
 }
@@ -188,10 +192,11 @@ impl TryFrom<i32> for TopOldOsuVersion {
     help = "The osu!taiko pp history looks roughly like this:\n\
     - 2014: [ppv1](https://osu.ppy.sh/home/news/2014-03-01-performance-ranking-for-all-gamemodes)\n\
     - 2020: [Revamp](https://osu.ppy.sh/home/news/2020-09-15-changes-to-osutaiko-star-rating)\n\
-    - 2022: [Stamina, colour, & peaks rework](https://osu.ppy.sh/home/news/2022-09-28-changes-to-osu-taiko-sr-and-pp)\n
+    - 2022: [Stamina, colour, & peaks rework](https://osu.ppy.sh/home/news/2022-09-28-changes-to-osu-taiko-sr-and-pp)\n\
     - 2024: [TL-tap consideration, acc scale adjust, mod adjusts](https://osu.ppy.sh/home/news/2024-10-28-performance-points-star-rating-updates)\n\
     - 2025: [Rhythm rewrite, new reading skill, convert adjustments](https://osu.ppy.sh/home/news/2025-03-06-performance-points-star-rating-updates)\n\
-    - 2025: [Steeper acc scaling & rhythm penalties, length bonus revamp](https://osu.ppy.sh/home/news/2025-10-29-performance-points-star-rating-updates)"
+    - 2025: [Steeper acc scaling & rhythm penalties, length bonus revamp](https://osu.ppy.sh/home/news/2025-10-29-performance-points-star-rating-updates)\n\
+    - 2026: [Rhythm gap nerf](https://osu.ppy.sh/home/news/2026-07-03-performance-points-star-rating-updates)"
 )]
 pub struct TopOldTaiko<'a> {
     #[command(desc = "Choose which version should replace the current pp system")]
@@ -247,8 +252,10 @@ pub enum TopOldTaikoVersion {
     October24March25,
     #[option(name = "March 2025 - October 2025", value = "march25_october25")]
     March25October25,
-    #[option(name = "October 2025 - Now", value = "october25_now")]
-    October25Now,
+    #[option(name = "October 2025 - July 2026", value = "october25_july26")]
+    October25July26,
+    #[option(name = "July 2026 - Now", value = "july26_now")]
+    July26Now,
 }
 
 impl TryFrom<i32> for TopOldTaikoVersion {
@@ -261,9 +268,10 @@ impl TryFrom<i32> for TopOldTaikoVersion {
             2023 | 23 => Ok(Self::September22October24),
             2024 | 24 => Ok(Self::October24March25),
             2025 | 25 => Ok(Self::March25October25),
+            2026 | 26 => Ok(Self::October25July26),
             i32::MIN..=2013 => Err("taiko pp were not a thing until march 2014. \
                 I think? Don't quote me on that :^)"),
-            _ => Ok(Self::October25Now),
+            _ => Ok(Self::July26Now),
         }
     }
 }
@@ -274,9 +282,10 @@ impl TryFrom<i32> for TopOldTaikoVersion {
     desc = "How current osu!ctb top plays would look like in old pp systems",
     help = "The osu!ctb pp history looks roughly like this:\n\
     - 2014: [ppv1](https://osu.ppy.sh/home/news/2014-03-01-performance-ranking-for-all-gamemodes)\n\
-    - 2020: [Revamp](https://osu.ppy.sh/home/news/2020-05-14-osucatch-scoring-updates)\n
+    - 2020: [Revamp](https://osu.ppy.sh/home/news/2020-05-14-osucatch-scoring-updates)\n\
     - 2024: [NF buff](https://osu.ppy.sh/home/news/2024-10-28-performance-points-star-rating-updates)\n\
-    - 2025: [Reduced combo scaling](https://osu.ppy.sh/home/news/2025-10-29-performance-points-star-rating-updates)"
+    - 2025: [Reduced combo scaling](https://osu.ppy.sh/home/news/2025-10-29-performance-points-star-rating-updates)\n\
+    - 2026: [Linear spacing nerf](https://osu.ppy.sh/home/news/2026-07-03-performance-points-star-rating-updates)"
 )]
 pub struct TopOldCatch<'a> {
     #[command(desc = "Choose which version should replace the current pp system")]
@@ -322,8 +331,10 @@ pub enum TopOldCatchVersion {
     May20October24,
     #[option(name = "October 2024 - October 2025", value = "october24_october25")]
     October24October25,
-    #[option(name = "October 2025 - Now", value = "october25_now")]
-    October25Now,
+    #[option(name = "October 2025 - July 2026", value = "october25_july26")]
+    October25July26,
+    #[option(name = "July 2026 - Now", value = "july26_now")]
+    July26Now,
 }
 
 impl TryFrom<i32> for TopOldCatchVersion {
@@ -334,9 +345,10 @@ impl TryFrom<i32> for TopOldCatchVersion {
             2014..=2019 | 14..=19 => Ok(Self::March14May20),
             2023 | 23 => Ok(Self::May20October24),
             2024 | 24 => Ok(Self::October24October25),
+            2025..=2026 | 25..=26 => Ok(Self::October25July26),
             i32::MIN..=2013 => Err("ctb pp were not a thing until march 2014. \
                 I think? Don't quote me on that :^)"),
-            _ => Ok(Self::October25Now),
+            _ => Ok(Self::July26Now),
         }
     }
 }
@@ -348,7 +360,7 @@ impl TryFrom<i32> for TopOldCatchVersion {
     help = "The osu!mania pp history looks roughly like this:\n\
     - 2014: [ppv1](https://osu.ppy.sh/home/news/2014-03-01-performance-ranking-for-all-gamemodes)\n\
     - 2018: [ppv2](https://osu.ppy.sh/home/news/2018-05-16-performance-updates)\n\
-    - 2022: [Accuracy based PP](https://osu.ppy.sh/home/news/2022-10-09-changes-to-osu-mania-sr-and-pp)\n
+    - 2022: [Accuracy based PP](https://osu.ppy.sh/home/news/2022-10-09-changes-to-osu-mania-sr-and-pp)\n\
     - 2024: [Adjusted LN value scaling](https://osu.ppy.sh/home/news/2024-10-28-performance-points-star-rating-updates)"
 )]
 pub struct TopOldMania<'a> {
@@ -437,10 +449,11 @@ pub async fn slash_topold(mut command: InteractionCommand) -> Result<()> {
     - 2021: [High AR nerf, NF & SO buff, speed & acc adjustment](https://osu.ppy.sh/home/news/2021-01-14-performance-points-updates)\n\
     - 2021: [Diff spike nerf, AR buff, FL-AR adjust](https://osu.ppy.sh/home/news/2021-07-27-performance-points-star-rating-updates)\n\
     - 2021: [Rhythm buff, slider buff, FL skill](https://osu.ppy.sh/home/news/2021-11-09-performance-points-star-rating-updates)\n\
-    - 2022: [Aim buff, doubletap detection improvement, low AR nerf, FL adjustments](https://osu.ppy.sh/home/news/2022-09-30-changes-to-osu-sr-and-pp)\n
+    - 2022: [Aim buff, doubletap detection improvement, low AR nerf, FL adjustments](https://osu.ppy.sh/home/news/2022-09-30-changes-to-osu-sr-and-pp)\n\
     - 2024: [Combo scale removal, improved rhythm complexity, slider pp](https://osu.ppy.sh/home/news/2024-10-28-performance-points-star-rating-updates)\n\
     - 2025: [Aim nerf, n50s adjustment](https://osu.ppy.sh/home/news/2025-03-06-performance-points-star-rating-updates)\n\
-    - 2025: [Slider break estimation, precision buff, HD rebalance](https://osu.ppy.sh/home/news/2025-10-29-performance-points-star-rating-updates)"
+    - 2025: [Slider break estimation, precision buff, HD rebalance](https://osu.ppy.sh/home/news/2025-10-29-performance-points-star-rating-updates)\n\
+    - 2026: [Reading skill, harmonic speed summation, variable-length strains, flow aim](https://osu.ppy.sh/home/news/2026-07-03-performance-points-star-rating-updates)"
 )]
 #[usage("[username] [year]")]
 #[example("\"freddie benson\" 2015")]
@@ -466,7 +479,7 @@ async fn prefix_topold(msg: &Message, args: Args<'_>) -> Result<()> {
     The osu!mania pp history looks roughly like this:\n\
     - 2014: [ppv1](https://osu.ppy.sh/home/news/2014-03-01-performance-ranking-for-all-gamemodes)\n\
     - 2018: [ppv2](https://osu.ppy.sh/home/news/2018-05-16-performance-updates)\n\
-    - 2022: [Accuracy based PP](https://osu.ppy.sh/home/news/2022-10-09-changes-to-osu-mania-sr-and-pp)\n
+    - 2022: [Accuracy based PP](https://osu.ppy.sh/home/news/2022-10-09-changes-to-osu-mania-sr-and-pp)\n\
     - 2024: [Adjusted LN value scaling](https://osu.ppy.sh/home/news/2024-10-28-performance-points-star-rating-updates)"
 )]
 #[usage("[username] [year]")]
@@ -493,10 +506,11 @@ async fn prefix_topoldmania(msg: &Message, args: Args<'_>) -> Result<()> {
     The osu!taiko pp history looks roughly like this:\n\
     - 2014: [ppv1](https://osu.ppy.sh/home/news/2014-03-01-performance-ranking-for-all-gamemodes)\n\
     - 2020: [Revamp](https://osu.ppy.sh/home/news/2020-09-15-changes-to-osutaiko-star-rating)\n\
-    - 2022: [Stamina, colour, & peaks rework](https://osu.ppy.sh/home/news/2022-09-28-changes-to-osu-taiko-sr-and-pp)\n
+    - 2022: [Stamina, colour, & peaks rework](https://osu.ppy.sh/home/news/2022-09-28-changes-to-osu-taiko-sr-and-pp)\n\
     - 2024: [TL-tap consideration, acc scale adjust, mod adjusts](https://osu.ppy.sh/home/news/2024-10-28-performance-points-star-rating-updates)\n\
     - 2025: [Rhythm rewrite, new reading skill, convert adjustments](https://osu.ppy.sh/home/news/2025-03-06-performance-points-star-rating-updates)\n\
-    - 2025: [Steeper acc scaling & rhythm penalties, length bonus revamp](https://osu.ppy.sh/home/news/2025-10-29-performance-points-star-rating-updates)"
+    - 2025: [Steeper acc scaling & rhythm penalties, length bonus revamp](https://osu.ppy.sh/home/news/2025-10-29-performance-points-star-rating-updates)\n\
+    - 2026: [Rhythm gap nerf](https://osu.ppy.sh/home/news/2026-07-03-performance-points-star-rating-updates)"
 )]
 #[usage("[username] [year]")]
 #[example("\"freddie benson\" 2015")]
@@ -521,9 +535,10 @@ async fn prefix_topoldtaiko(msg: &Message, args: Args<'_>) -> Result<()> {
     Note that the command will **not** change scores, just recalculate their pp.\n\
     The osu!ctb pp history looks roughly like this:\n\
     - 2014: [ppv1](https://osu.ppy.sh/home/news/2014-03-01-performance-ranking-for-all-gamemodes)\n\
-    - 2020: [Revamp](https://osu.ppy.sh/home/news/2020-05-14-osucatch-scoring-updates)\n
+    - 2020: [Revamp](https://osu.ppy.sh/home/news/2020-05-14-osucatch-scoring-updates)\n\
     - 2024: [NF buff](https://osu.ppy.sh/home/news/2024-10-28-performance-points-star-rating-updates)\n\
-    - 2025: [Reduced combo scaling](https://osu.ppy.sh/home/news/2025-10-29-performance-points-star-rating-updates)"
+    - 2025: [Reduced combo scaling](https://osu.ppy.sh/home/news/2025-10-29-performance-points-star-rating-updates)\n\
+    - 2026: [Linear spacing nerf](https://osu.ppy.sh/home/news/2026-07-03-performance-points-star-rating-updates)"
 )]
 #[usage("[username] [year]")]
 #[example("\"freddie benson\" 2019")]
@@ -641,7 +656,8 @@ impl<'m> TopOld<'m> {
                 TopOldOsuVersion::September22October24 => "between september 2022 and october 2024",
                 TopOldOsuVersion::October24March25 => "between october 2024 and march 2025",
                 TopOldOsuVersion::March25October25 => "between march 2025 and october 2025",
-                TopOldOsuVersion::October25Now => "since october 2025",
+                TopOldOsuVersion::October25July26 => "between october 2025 and july 2026",
+                TopOldOsuVersion::July26Now => "since july 2026",
             },
             TopOld::Taiko(t) => match t.version {
                 TopOldTaikoVersion::March14September20 => "between march 2014 and september 2020",
@@ -653,13 +669,15 @@ impl<'m> TopOld<'m> {
                 }
                 TopOldTaikoVersion::October24March25 => "between october 2024 and march 2025",
                 TopOldTaikoVersion::March25October25 => "between march 2025 and october 2025",
-                TopOldTaikoVersion::October25Now => "since october 2025",
+                TopOldTaikoVersion::October25July26 => "between october 2025 and july 2026",
+                TopOldTaikoVersion::July26Now => "since july 2026",
             },
             TopOld::Catch(c) => match c.version {
                 TopOldCatchVersion::March14May20 => "between march 2014 and may 2020",
                 TopOldCatchVersion::May20October24 => "between may 2020 and october 2024",
                 TopOldCatchVersion::October24October25 => "between october 2024 and october 2025",
-                TopOldCatchVersion::October25Now => "since october 2025",
+                TopOldCatchVersion::October25July26 => "between october 2025 and july 2026",
+                TopOldCatchVersion::July26Now => "since july 2026",
             },
             TopOld::Mania(m) => match m.version {
                 TopOldManiaVersion::March14May18 => "between march 2014 and may 2018",
@@ -1200,9 +1218,12 @@ async fn process_scores(scores: Vec<Score>, args: &TopOld<'_>) -> Result<Vec<Top
                     pp_std!(osu_2024, rosu_map, score, lazer)
                 }
                 TopOldOsuVersion::March25October25 => {
-                    pp_std!(osu_2025, rosu_map, score, lazer, unwrap_conversion)
+                    pp_std!(osu_2025_march, rosu_map, score, lazer, unwrap_conversion)
                 }
-                TopOldOsuVersion::October25Now => use_current_system(&score, &map).await,
+                TopOldOsuVersion::October25July26 => {
+                    pp_std!(osu_2025_october, rosu_map, score, lazer, unwrap_conversion)
+                }
+                TopOldOsuVersion::July26Now => use_current_system(&score, &map).await,
             },
             TopOld::Taiko(t) => match t.version {
                 TopOldTaikoVersion::March14September20 => {
@@ -1218,9 +1239,18 @@ async fn process_scores(scores: Vec<Score>, args: &TopOld<'_>) -> Result<Vec<Top
                     pp_tko!(taiko_2024, rosu_map, score, lazer)
                 }
                 TopOldTaikoVersion::March25October25 => {
-                    pp_tko!(taiko_2025, rosu_map, score, lazer, unwrap_conversion)
+                    pp_tko!(taiko_2025_march, rosu_map, score, lazer, unwrap_conversion)
                 }
-                TopOldTaikoVersion::October25Now => use_current_system(&score, &map).await,
+                TopOldTaikoVersion::October25July26 => {
+                    pp_tko!(
+                        taiko_2025_october,
+                        rosu_map,
+                        score,
+                        lazer,
+                        unwrap_conversion
+                    )
+                }
+                TopOldTaikoVersion::July26Now => use_current_system(&score, &map).await,
             },
             TopOld::Catch(c) => match c.version {
                 TopOldCatchVersion::March14May20 => pp_ctb!(fruits_ppv1, rosu_map, score),
@@ -1230,7 +1260,16 @@ async fn process_scores(scores: Vec<Score>, args: &TopOld<'_>) -> Result<Vec<Top
                 TopOldCatchVersion::October24October25 => {
                     pp_ctb!(fruits_2024, rosu_map, score, lazer, unwrap_conversion)
                 }
-                TopOldCatchVersion::October25Now => use_current_system(&score, &map).await,
+                TopOldCatchVersion::October25July26 => {
+                    pp_ctb!(
+                        fruits_2025_october,
+                        rosu_map,
+                        score,
+                        lazer,
+                        unwrap_conversion
+                    )
+                }
+                TopOldCatchVersion::July26Now => use_current_system(&score, &map).await,
             },
             TopOld::Mania(m) => match m.version {
                 TopOldManiaVersion::March14May18 => {

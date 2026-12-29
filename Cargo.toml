@@ -23,7 +23,6 @@ bitflags = { version = "2.8.0" }
 bytes = { version = "1.0" }
 compact_str = { version = "0.10.0", default-features = false, features = ["rkyv", "serde"] }
 dotenvy = { version = "0.15" }
-enterpolation = { version = "0.2", default-features = false, features = ["std", "bezier", "bspline", "linear"] }
 enum_dispatch = { version = "0.3.11" }
 eyre = { version = "0.6" }
 flexmap = { git = "https://github.com/MaxOhn/flexmap" }
@@ -50,12 +49,12 @@ rand = { version = "0.8" }
 regex = { version = "1.0" }
 rkyv = { version = "0.8" }
 rosu-mods = { version = "0.4.0", features = ["rkyv"] }
-rosu-pp = { version = "4.0.0" }
-# rosu-pp = { git = "https://github.com/MaxOhn/rosu-pp", branch = "pp-update" }
+# rosu-pp = { version = "4.0.0" }
+rosu-pp = { git = "https://github.com/MaxOhn/rosu-pp", branch = "pp-update" }
 # rosu-pp = { path = "../rosu-pp" }
 rosu-v2 = { git = "https://github.com/MaxOhn/rosu-v2", branch = "lazer", default-features = false, features = ["macros", "metrics"] }
 rosu-pp-older = { git = "https://github.com/MaxOhn/rosu-pp-older.git", branch = "main" }
-# rosu-pp-older = { path = "../../rosu-pp-older" }
+# rosu-pp-older = { path = "../rosu-pp-older" }
 # rosu-render = { git = "https://github.com/MaxOhn/rosu-render", branch = "main", default-features = false, features = ["rustls-webpki-roots"] }
 rosu-render = { version = "0.5.3", default-features = false, features = ["rustls-webpki-roots"] }
 rustls = { version = "0.23.20", default-features = false, features = ["std", "tls12"] }

@@ -117,9 +117,9 @@ async fn simulate(orig: CommandOrigin<'_>, mut args: SimulateArgs) -> Result<()>
     debug!(?map, ?mode, "Processing simulate command...");
 
     let version = match mode {
-        GameMode::Osu => TopOldVersion::Osu(TopOldOsuVersion::October25Now),
-        GameMode::Taiko => TopOldVersion::Taiko(TopOldTaikoVersion::October25Now),
-        GameMode::Catch => TopOldVersion::Catch(TopOldCatchVersion::October25Now),
+        GameMode::Osu => TopOldVersion::Osu(TopOldOsuVersion::July26Now),
+        GameMode::Taiko => TopOldVersion::Taiko(TopOldTaikoVersion::July26Now),
+        GameMode::Catch => TopOldVersion::Catch(TopOldCatchVersion::July26Now),
         GameMode::Mania => TopOldVersion::Mania(TopOldManiaVersion::October24Now),
     };
 

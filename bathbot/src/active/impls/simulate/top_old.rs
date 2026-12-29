@@ -29,7 +29,8 @@ pub enum TopOldVersion {
 impl TopOldVersion {
     pub fn from_menu_str(s: &str) -> Option<Self> {
         let version = match s {
-            "sim_osu_october25_now" => Self::Osu(TopOldOsuVersion::October25Now),
+            "sim_osu_july26_now" => Self::Osu(TopOldOsuVersion::July26Now),
+            "sim_osu_october25_july26" => Self::Osu(TopOldOsuVersion::October25July26),
             "sim_osu_march25_october25" => Self::Osu(TopOldOsuVersion::March25October25),
             "sim_osu_october24_march25" => Self::Osu(TopOldOsuVersion::October24March25),
             "sim_osu_september22_october24" => Self::Osu(TopOldOsuVersion::September22October24),
@@ -42,7 +43,8 @@ impl TopOldVersion {
             "sim_osu_february15_april15" => Self::Osu(TopOldOsuVersion::February15April15),
             "sim_osu_july14_february15" => Self::Osu(TopOldOsuVersion::July14February15),
             "sim_osu_may14_july14" => Self::Osu(TopOldOsuVersion::May14July14),
-            "sim_taiko_october25_now" => Self::Taiko(TopOldTaikoVersion::October25Now),
+            "sim_taiko_july26_now" => Self::Taiko(TopOldTaikoVersion::July26Now),
+            "sim_taiko_october25_july26" => Self::Taiko(TopOldTaikoVersion::October25July26),
             "sim_taiko_march25_october25" => Self::Taiko(TopOldTaikoVersion::March25October25),
             "sim_taiko_october24_march25" => Self::Taiko(TopOldTaikoVersion::October24March25),
             "sim_taiko_september22_october24" => {
@@ -52,7 +54,8 @@ impl TopOldVersion {
                 Self::Taiko(TopOldTaikoVersion::September20September22)
             }
             "sim_taiko_march14_september20" => Self::Taiko(TopOldTaikoVersion::March14September20),
-            "sim_catch_october25_now" => Self::Catch(TopOldCatchVersion::October25Now),
+            "sim_catch_july26_now" => Self::Catch(TopOldCatchVersion::July26Now),
+            "sim_catch_october25_july26" => Self::Catch(TopOldCatchVersion::October25July26),
             "sim_catch_october24_october25" => Self::Catch(TopOldCatchVersion::October24October25),
             "sim_catch_may20_october24" => Self::Catch(TopOldCatchVersion::May20October24),
             "sim_catch_march14_may20" => Self::Catch(TopOldCatchVersion::March14May20),
@@ -114,7 +117,8 @@ impl TopOldVersion {
                     TopOldOsuVersion::September22October24
                     | TopOldOsuVersion::October24March25
                     | TopOldOsuVersion::March25October25
-                    | TopOldOsuVersion::October25Now => {
+                    | TopOldOsuVersion::October25July26
+                    | TopOldOsuVersion::July26Now => {
                         let clock_rate = button!("sim_clock_rate", "Clock rate", Primary);
                         upper.push(Component::Button(clock_rate));
                     }
@@ -164,9 +168,8 @@ impl TopOldVersion {
                 ];
 
                 // Don't forget to adjust this for future versions
-                #[expect(clippy::single_match, reason = "will be expanded in the future")]
                 match version {
-                    TopOldOsuVersion::October25Now => {
+                    TopOldOsuVersion::October25July26 | TopOldOsuVersion::July26Now => {
                         let score = Button {
                             disabled: set_on_lazer && !cl_enabled,
                             ..button!("sim_score", "Score", Secondary)
@@ -177,7 +180,8 @@ impl TopOldVersion {
                 }
 
                 let options = versions![
-                    "October 2025 - Now", "sim_osu_october25_now", version = TopOldOsuVersion::October25Now;
+                    "July 2026 - Now", "sim_osu_july26_now", version = TopOldOsuVersion::July26Now;
+                    "October 2025 - July 2026", "sim_osu_october25_july26", version = TopOldOsuVersion::October25July26;
                     "March 2025 - October 2025", "sim_osu_march25_october25", version = TopOldOsuVersion::March25October25;
                     "October 2024 - March 2025", "sim_osu_october24_march25", version = TopOldOsuVersion::October24March25;
                     "September 2022 - October 2024", "sim_osu_september22_october24", version = TopOldOsuVersion::September22October24;
@@ -227,7 +231,8 @@ impl TopOldVersion {
                     TopOldTaikoVersion::September22October24
                     | TopOldTaikoVersion::October24March25
                     | TopOldTaikoVersion::March25October25
-                    | TopOldTaikoVersion::October25Now => {
+                    | TopOldTaikoVersion::October25July26
+                    | TopOldTaikoVersion::July26Now => {
                         let clock_rate = button!("sim_clock_rate", "Clock rate", Primary);
                         upper.push(Component::Button(clock_rate));
                     }
@@ -248,7 +253,8 @@ impl TopOldVersion {
                 ];
 
                 let options = versions![
-                    "October 2025 - Now", "sim_taiko_october25_now", version = TopOldTaikoVersion::October25Now;
+                    "July 2026 - Now", "sim_taiko_july26_now", version = TopOldTaikoVersion::July26Now;
+                    "October 2025 - July 2026", "sim_taiko_october25_july26", version = TopOldTaikoVersion::October25July26;
                     "March 2025 - October 2025", "sim_taiko_march25_october25", version = TopOldTaikoVersion::March25October25;
                     "October 2024 - March 2025", "sim_taiko_october24_march25", version = TopOldTaikoVersion::October24March25;
                     "September 2022 - October 2024", "sim_taiko_september22_october24", version = TopOldTaikoVersion::September22October24;
@@ -285,7 +291,8 @@ impl TopOldVersion {
                 match version {
                     TopOldCatchVersion::May20October24
                     | TopOldCatchVersion::October24October25
-                    | TopOldCatchVersion::October25Now => {
+                    | TopOldCatchVersion::October25July26
+                    | TopOldCatchVersion::July26Now => {
                         let clock_rate = button!("sim_clock_rate", "Clock rate", Primary);
                         upper.push(Component::Button(clock_rate));
                     }
@@ -310,7 +317,8 @@ impl TopOldVersion {
                 ];
 
                 let options = versions![
-                    "October 2025 - Now", "sim_catch_october25_now", version = TopOldCatchVersion::October25Now;
+                    "July 2026 - Now", "sim_catch_july26_now", version = TopOldCatchVersion::July26Now;
+                    "October 2025 - July 2026", "sim_catch_october25_july26", version = TopOldCatchVersion::October25July26;
                     "October 2024 - October 2025", "sim_catch_october24_october25", version = TopOldCatchVersion::October24October25;
                     "May 2020 - October 2024", "sim_catch_may20_october24", version = TopOldCatchVersion::May20October24;
                     "March 2014 - May 2020", "sim_catch_march14_may20", version = TopOldCatchVersion::March14May20;
@@ -555,7 +563,8 @@ impl Display for TopOldVersion {
                     }
                     TopOldOsuVersion::October24March25 => f.write_str("october 2024 - march 2025"),
                     TopOldOsuVersion::March25October25 => f.write_str("march 2025 - october 2025"),
-                    TopOldOsuVersion::October25Now => f.write_str("october 2025 - now"),
+                    TopOldOsuVersion::October25July26 => f.write_str("october 2025 - july 2026"),
+                    TopOldOsuVersion::July26Now => f.write_str("july 2026 - now"),
                 }
             }
             Self::Taiko(version) => {
@@ -577,7 +586,8 @@ impl Display for TopOldVersion {
                     TopOldTaikoVersion::March25October25 => {
                         f.write_str("march 2025 - october 2025")
                     }
-                    TopOldTaikoVersion::October25Now => f.write_str("october 2025 - now"),
+                    TopOldTaikoVersion::October25July26 => f.write_str("october 2025 - july 2026"),
+                    TopOldTaikoVersion::July26Now => f.write_str("july 2026 - now"),
                 }
             }
             Self::Catch(version) => {
@@ -589,7 +599,8 @@ impl Display for TopOldVersion {
                     TopOldCatchVersion::October24October25 => {
                         f.write_str("october 2024 - october 2025")
                     }
-                    TopOldCatchVersion::October25Now => f.write_str("october 2025 - now"),
+                    TopOldCatchVersion::October25July26 => f.write_str("october 2025 - july 2026"),
+                    TopOldCatchVersion::July26Now => f.write_str("july 2026 - now"),
                 }
             }
             Self::Mania(version) => {
