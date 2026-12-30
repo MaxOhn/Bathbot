@@ -6,6 +6,7 @@ use std::{
     mem::MaybeUninit,
 };
 
+use bathbot_client::LazerboardTopCounts;
 use bathbot_model::{OsuStatsParams, ScoreSlim};
 use bathbot_psql::model::configs::ScoreData;
 use bathbot_util::{
@@ -172,8 +173,6 @@ pub struct TopCounts {
     pub top1s_rank: Option<String>,
     pub top8s: Cow<'static, str>,
     pub top8s_rank: Option<String>,
-    pub top15s: Cow<'static, str>,
-    pub top15s_rank: Option<String>,
     pub top25s: Cow<'static, str>,
     pub top25s_rank: Option<String>,
     pub top50s: Cow<'static, str>,
@@ -181,6 +180,9 @@ pub struct TopCounts {
     pub top100s: Cow<'static, str>,
     pub top100s_rank: Option<String>,
     pub last_update: Option<OffsetDateTime>,
+    /// Whether the counts are of lazer scores from Lazerboard instead of the
+    /// scores from osustats.
+    pub lazerboard: bool,
 }
 
 impl TopCounts {
@@ -188,13 +190,49 @@ impl TopCounts {
         self.top100s.len()
     }
 
+    /// Request the counts from Lazerboard and fall back to osustats if
+    /// Lazerboard fails or does not know any scores of the user.
     pub async fn request(user: &CachedUser, mode: GameMode) -> Result<Self> {
+        let user_id = user.user_id.to_native();
+
+        match Context::client()
+            .get_lazerboard_top_counts(user_id, mode)
+            .await
+        {
+            Ok(Some(counts)) => return Ok(Self::from_lazerboard(counts)),
+            Ok(None) => debug!(user_id, ?mode, "No lazerboard scores, using osustats"),
+            Err(err) => warn!(
+                user_id,
+                ?mode,
+                ?err,
+                "Failed to get lazerboard top counts, using osustats"
+            ),
+        }
+
         Self::request_osustats(user, mode).await
+    }
+
+    fn from_lazerboard(counts: LazerboardTopCounts) -> Self {
+        let fmt = |count: u32| Cow::Owned(WithComma::new(count).to_string());
+
+        Self {
+            top1s: fmt(counts.top1),
+            top1s_rank: None,
+            top8s: fmt(counts.top8),
+            top8s_rank: None,
+            top25s: fmt(counts.top25),
+            top25s_rank: None,
+            top50s: fmt(counts.top50),
+            top50s_rank: None,
+            top100s: fmt(counts.top100),
+            top100s_rank: None,
+            last_update: None,
+            lazerboard: true,
+        }
     }
 
     async fn request_osustats(user: &CachedUser, mode: GameMode) -> Result<Self> {
         let mut counts = [
-            MaybeUninit::uninit(),
             MaybeUninit::uninit(),
             MaybeUninit::uninit(),
             MaybeUninit::uninit(),
@@ -207,7 +245,7 @@ impl TopCounts {
         let mut params_clone = params.clone();
         let mut get_amount = true;
 
-        let mut iter = [100, 50, 25, 15, 8, 1].into_iter().zip(counts.iter_mut());
+        let mut iter = [100, 50, 25, 8, 1].into_iter().zip(counts.iter_mut());
 
         // Try to request 2 ranks concurrently
         while let Some((next_rank, next_count)) = iter.next() {
@@ -254,7 +292,7 @@ impl TopCounts {
             }
         }
 
-        let [top100s, top50s, top25s, top15s, top8s, top1s] = counts;
+        let [top100s, top50s, top25s, top8s, top1s] = counts;
 
         // SAFETY: All counts were initialized in the loop
         let this = unsafe {
@@ -263,8 +301,6 @@ impl TopCounts {
                 top1s_rank: None,
                 top8s: top8s.assume_init(),
                 top8s_rank: None,
-                top15s: top15s.assume_init(),
-                top15s_rank: None,
                 top25s: top25s.assume_init(),
                 top25s_rank: None,
                 top50s: top50s.assume_init(),
@@ -272,6 +308,7 @@ impl TopCounts {
                 top100s: top100s.assume_init(),
                 top100s_rank: None,
                 last_update: None,
+                lazerboard: false,
             }
         };
 
@@ -286,9 +323,9 @@ pub struct TopCount<'a> {
 }
 
 pub struct TopCountsIntoIter {
-    top_n: IntoIter<u8, 6>,
-    counts: IntoIter<Option<Cow<'static, str>>, 6>,
-    ranks: IntoIter<Option<String>, 6>,
+    top_n: IntoIter<u8, 5>,
+    counts: IntoIter<Option<Cow<'static, str>>, 5>,
+    ranks: IntoIter<Option<String>, 5>,
 }
 
 impl Iterator for TopCountsIntoIter {
@@ -322,8 +359,6 @@ impl IntoIterator for TopCounts {
             top1s_rank,
             top8s,
             top8s_rank,
-            top15s,
-            top15s_rank,
             top25s,
             top25s_rank,
             top50s,
@@ -331,14 +366,14 @@ impl IntoIterator for TopCounts {
             top100s,
             top100s_rank,
             last_update: _,
+            lazerboard: _,
         } = self;
 
-        let top_n = [1, 8, 15, 25, 50, 100];
+        let top_n = [1, 8, 25, 50, 100];
 
         let counts = [
             Some(top1s),
             Some(top8s),
-            Some(top15s),
             Some(top25s),
             Some(top50s),
             Some(top100s),
@@ -347,7 +382,6 @@ impl IntoIterator for TopCounts {
         let ranks = [
             top1s_rank,
             top8s_rank,
-            top15s_rank,
             top25s_rank,
             top50s_rank,
             top100s_rank,
@@ -362,9 +396,9 @@ impl IntoIterator for TopCounts {
 }
 
 pub struct TopCountsIter<'a> {
-    top_n: IntoIter<u8, 6>,
-    counts: IntoIter<Option<&'a str>, 6>,
-    ranks: IntoIter<Option<&'a str>, 6>,
+    top_n: IntoIter<u8, 5>,
+    counts: IntoIter<Option<&'a str>, 5>,
+    ranks: IntoIter<Option<&'a str>, 5>,
 }
 
 impl<'a> Iterator for TopCountsIter<'a> {
@@ -398,8 +432,6 @@ impl<'a> IntoIterator for &'a TopCounts {
             top1s_rank,
             top8s,
             top8s_rank,
-            top15s,
-            top15s_rank,
             top25s,
             top25s_rank,
             top50s,
@@ -407,14 +439,14 @@ impl<'a> IntoIterator for &'a TopCounts {
             top100s,
             top100s_rank,
             last_update: _,
+            lazerboard: _,
         } = self;
 
-        let top_n = [1, 8, 15, 25, 50, 100];
+        let top_n = [1, 8, 25, 50, 100];
 
         let counts = [
             Some(top1s.as_ref()),
             Some(top8s.as_ref()),
-            Some(top15s.as_ref()),
             Some(top25s.as_ref()),
             Some(top50s.as_ref()),
             Some(top100s.as_ref()),
@@ -423,7 +455,6 @@ impl<'a> IntoIterator for &'a TopCounts {
         let ranks = [
             top1s_rank.as_deref(),
             top8s_rank.as_deref(),
-            top15s_rank.as_deref(),
             top25s_rank.as_deref(),
             top50s_rank.as_deref(),
             top100s_rank.as_deref(),

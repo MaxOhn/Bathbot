@@ -19,11 +19,13 @@ pub struct OsuStatsCountsEmbed {
     title: String,
     author: AuthorBuilder,
     footer_timestamp: Option<(FooterBuilder, OffsetDateTime)>,
+    lazerboard: bool,
 }
 
 impl OsuStatsCountsEmbed {
     pub fn new(user: &CachedUser, mode: GameMode, counts: TopCounts) -> Self {
         let count_len = counts.count_len();
+        let lazerboard = counts.lazerboard;
 
         let footer_timestamp = counts
             .last_update
@@ -56,6 +58,7 @@ impl OsuStatsCountsEmbed {
             author: user.author_builder(false),
             thumbnail: user.avatar_url.as_ref().to_owned(),
             footer_timestamp,
+            lazerboard,
             title: format!(
                 "In how many top X {mode}map leaderboards is {}?",
                 user.username.as_str().cow_escape_markdown()
@@ -75,6 +78,8 @@ impl EmbedData for OsuStatsCountsEmbed {
 
         if let Some((footer, timestamp)) = self.footer_timestamp {
             builder = builder.footer(footer).timestamp(timestamp);
+        } else if self.lazerboard {
+            builder = builder.footer(FooterBuilder::new("Lazer scores from Lazerboard"));
         }
 
         builder
