@@ -12,7 +12,6 @@ use plotters_skia::SkiaBackend;
 use rosu_pp::{
     Beatmap, Difficulty,
     any::{StrainSegment, Strains},
-    osu::OsuStrains,
 };
 use rosu_v2::prelude::{GameMod, GameMods};
 use skia_safe::{BlendMode, EncodedImageFormat, surfaces};
@@ -172,23 +171,10 @@ pub async fn map_strains_graph(
     let mut mods = mods;
     mods.insert(GameMod::FlashlightOsu(Default::default()));
 
-    let mut strains = Difficulty::new()
+    let strains = Difficulty::new()
         .mods(mods)
         .checked_strains(map)
         .context("Skip strain calculation because map is too suspicious")?;
-
-    if let Strains::Osu(OsuStrains {
-        aim,
-        aim_no_sliders,
-        ..
-    }) = &mut strains
-    {
-        aim.iter()
-            .zip(aim_no_sliders.iter_mut())
-            .for_each(|(aim, no_sliders)| {
-                no_sliders.strain = aim.strain - no_sliders.strain;
-            });
-    }
 
     let cover_res = get_map_cover(cover_url, w, h).await;
 
@@ -335,6 +321,28 @@ fn resample_segments(
         .collect()
 }
 
+/// Resample two strain curves onto the same uniform time grid and return the
+/// pointwise difference `a - b`, clamped to non-negative.
+///
+/// Used to visualize the strain contributed by slider travel
+/// (`aim - aim_no_sliders`). Both curves are resampled with the same
+/// max-per-bucket rule so the subtraction stays aligned even though the two
+/// skills split into sections at different boundaries.
+fn resample_segments_diff(
+    a: &[StrainSegment],
+    b: &[StrainSegment],
+    last_timestamp: f64,
+    buckets: usize,
+) -> Vec<(f64, f64)> {
+    let a = resample_segments(a, last_timestamp, buckets);
+    let b = resample_segments(b, last_timestamp, buckets);
+
+    a.into_iter()
+        .zip(b)
+        .map(|((t, va), (_, vb))| (t, f64::max(0.0, va - vb)))
+        .collect()
+}
+
 fn draw_mode_strains(
     backend: &Rc<RefCell<SkiaBackend<'_>>>,
     chart: &mut ChartContext<'_, SkiaBackend<'_>, Cartesian2d<RangedCoordf64, RangedCoordf64>>,
@@ -349,39 +357,31 @@ fn draw_mode_strains(
     macro_rules! draw_line {
         ( $label:literal, $segments:expr, $color:ident ) => {{
             if !$segments.is_empty() {
-                draw_series(
+                draw_points(
                     backend,
                     chart,
-                    $segments,
+                    resample_segments($segments, last_timestamp, buckets),
                     $label,
                     $color,
-                    last_timestamp,
-                    buckets,
                 )?;
                 draw_line(legend_area, $label, $color, text_style, &mut legend_x)?;
             }
         }};
     }
 
-    fn draw_series(
+    fn draw_points(
         backend: &Rc<RefCell<SkiaBackend<'_>>>,
         chart: &mut ChartContext<'_, SkiaBackend<'_>, Cartesian2d<RangedCoordf64, RangedCoordf64>>,
-        segments: &[StrainSegment],
+        points: Vec<(f64, f64)>,
         label: &str,
         color: RGBColor,
-        last_timestamp: f64,
-        buckets: usize,
     ) -> Result<()> {
         backend
             .borrow_mut()
             .set_blend_mode(Some(BlendMode::Lighten));
 
-        let series = AreaSeries::new(
-            resample_segments(segments, last_timestamp, buckets),
-            0.0,
-            color.mix(0.20),
-        )
-        .border_style(color.stroke_width(2));
+        let series =
+            AreaSeries::new(points, 0.0, color.mix(0.20)).border_style(color.stroke_width(2));
 
         chart
             .draw_series(series)
@@ -435,7 +435,31 @@ fn draw_mode_strains(
     match strains {
         Strains::Osu(strains) => {
             draw_line!("Aim", &strains.aim, CYAN);
-            draw_line!("Aim (Sliders)", &strains.aim_no_sliders, GREEN);
+
+            // The strain contributed by slider travel, i.e.
+            // `aim - aim_no_sliders` resampled onto a common time grid.
+            if !strains.aim.is_empty() || !strains.aim_no_sliders.is_empty() {
+                draw_points(
+                    backend,
+                    chart,
+                    resample_segments_diff(
+                        &strains.aim,
+                        &strains.aim_no_sliders,
+                        last_timestamp,
+                        buckets,
+                    ),
+                    "Aim (Sliders)",
+                    GREEN,
+                )?;
+                draw_line(
+                    legend_area,
+                    "Aim (Sliders)",
+                    GREEN,
+                    text_style,
+                    &mut legend_x,
+                )?;
+            }
+
             draw_line!("Speed", &strains.speed, RED);
             draw_line!("Flashlight", &strains.flashlight, MAGENTA);
             draw_line!("Reading", &strains.reading, YELLOW);
