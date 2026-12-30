@@ -226,12 +226,18 @@ fn draw_skills(
     }
 
     let drawables = match skills {
-        Skills::Osu { acc, aim, speed } => {
+        Skills::Osu {
+            acc,
+            aim,
+            speed,
+            reading,
+        } => {
             let acc = DrawableSkill::new("ACCURACY", *acc);
             let aim = DrawableSkill::new("AIM", *aim);
             let speed = DrawableSkill::new("SPEED", *speed);
+            let reading = DrawableSkill::new("READING", *reading);
 
-            vec![acc, aim, speed]
+            vec![acc, aim, speed, reading]
         }
         Skills::Taiko { acc, strain } => {
             let acc = DrawableSkill::new("ACCURACY", *acc);
@@ -258,6 +264,7 @@ fn draw_skills(
     let (init_y, margin) = match drawables.len() {
         2 => (HEADER_H + INFO_PAD + 89, 270),
         3 => (HEADER_H + INFO_PAD + 44, 180),
+        4 => (HEADER_H + INFO_PAD + 20, 135),
         _ => unreachable!(),
     };
 

@@ -44,7 +44,7 @@ for thresholds:\n\
 - <30: Rookie      | - <85: Expert\n\
 - <40: Apprentice  | - <90: Master\n\
 - <50: Advanced    | - <95: Legendary\n\
-- <60: Outstanding | - otherwise: God\n\
+- <60: Outstanding | - else: God\n\
 ```\n\
 - The **descriptions** are determined by counting properties in top scores:\n  \
 - `>70 NM`: `Mod-Hating`\n  \
@@ -61,16 +61,25 @@ for thresholds:\n\
 - `<50 CL`: `New-Skool`\n  \
 - `>70 Key[X]`: `[X]K`\n  \
 - otherwise: `Multi-Key`\n\
-- The **suffix** is determined by checking proximity of skill \
-values to each other:\n  \
-- osu!:\n    \
-- All skills are roughly the same: `All-Rounder`\n    \
-- High accuracy and aim but low speed: `Sniper`\n    \
-- High accuracy and speed but low aim: `Ninja`\n    \
-- High aim and speed but low accuracy: `Gunslinger`\n    \
-- Only high accuracy: `Rhythm Enjoyer`\n    \
-- Only high aim: `Whack-A-Mole`\n    \
-- Only high speed: `Masher`\n  \
+- The **suffix** is determined by which skills are the player's strengths.\n  \
+- osu! has four skills: `accuracy`, `aim`, `speed`, and `reading`.\n    \
+- Low Reading:\n      \
+- Accuracy, aim, and speed all high: `All-Rounder`\n      \
+- Accuracy and aim: `Sniper`\n      \
+- Accuracy and speed: `Ninja`\n      \
+- Only accuracy: `Rhythm Enjoyer`\n      \
+- Aim and speed: `Gunslinger`\n      \
+- Only aim: `Whack-A-Mole`\n      \
+- Only speed: `Masher`\n    \
+- High Reading:\n      \
+- Only reading: `Third Eye`\n      \
+- Accuracy: `Clairvoyant`\n      \
+- Aim: `Hawkeye`\n      \
+- Speed: `Reflex`\n      \
+- Accuracy and aim: `Oracle`\n      \
+- Accuracy and speed: `Visionary`\n      \
+- Aim and speed: `Virtuoso`\n      \
+- All four high: `Omniscient`\n  \
 - taiko, catch, and mania:\n    \
 - All skills are roughly the same: `Gamer`\n    \
 - High accuracy but low strain: `Rhythm Enjoyer`\n    \

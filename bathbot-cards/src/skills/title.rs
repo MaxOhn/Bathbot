@@ -13,10 +13,15 @@ pub(crate) struct CardTitle {
 impl CardTitle {
     pub(crate) fn new(skills: &Skills, scores: &[Score], legacy_scores: bool) -> Self {
         let (max, suffix) = match skills {
-            Skills::Osu { acc, aim, speed } => {
-                let max = acc.max(*aim).max(*speed);
+            Skills::Osu {
+                acc,
+                aim,
+                speed,
+                reading,
+            } => {
+                let max = acc.max(*aim).max(*speed).max(*reading);
 
-                (max, TitleSuffix::osu(*acc, *aim, *speed, max))
+                (max, TitleSuffix::osu(*acc, *aim, *speed, *reading, max))
             }
             Skills::Taiko { acc, strain } => {
                 let max = acc.max(*strain);

@@ -8,6 +8,14 @@ pub(crate) enum TitleSuffix {
     Gunslinger,
     WhackAMole,
     Masher,
+    ThirdEye,
+    Clairvoyant,
+    Hawkeye,
+    Reflex,
+    Oracle,
+    Visionary,
+    Virtuoso,
+    Omniscient,
     Gamer,
     DropletDodger,
 }
@@ -15,20 +23,30 @@ pub(crate) enum TitleSuffix {
 impl TitleSuffix {
     const THRESHOLD: f64 = 0.91;
 
-    pub(super) fn osu(acc: f64, aim: f64, speed: f64, max: f64) -> Self {
+    pub(super) fn osu(acc: f64, aim: f64, speed: f64, reading: f64, max: f64) -> Self {
         let acc = Self::is_within_threshold(acc, max);
         let aim = Self::is_within_threshold(aim, max);
         let speed = Self::is_within_threshold(speed, max);
+        let reading = Self::is_within_threshold(reading, max);
 
-        match (acc, aim, speed) {
-            (true, true, true) => Self::AllRounder,
-            (true, true, false) => Self::Sniper,
-            (true, false, true) => Self::Ninja,
-            (true, false, false) => Self::RhythmEnjoyer,
-            (false, true, true) => Self::Gunslinger,
-            (false, true, false) => Self::WhackAMole,
-            (false, false, true) => Self::Masher,
-            (false, false, false) => unreachable!(),
+        match (acc, aim, speed, reading) {
+            (true, true, true, false) => Self::AllRounder,
+            (true, true, false, false) => Self::Sniper,
+            (true, false, true, false) => Self::Ninja,
+            (true, false, false, false) => Self::RhythmEnjoyer,
+            (false, true, true, false) => Self::Gunslinger,
+            (false, true, false, false) => Self::WhackAMole,
+            (false, false, true, false) => Self::Masher,
+            (false, false, false, true) => Self::ThirdEye,
+            (true, false, false, true) => Self::Clairvoyant,
+            (false, true, false, true) => Self::Hawkeye,
+            (false, false, true, true) => Self::Reflex,
+            (true, true, false, true) => Self::Oracle,
+            (true, false, true, true) => Self::Visionary,
+            (false, true, true, true) => Self::Virtuoso,
+            (true, true, true, true) => Self::Omniscient,
+            // The skill that achieves `max` is always within the threshold
+            (false, false, false, false) => unreachable!(),
         }
     }
 
@@ -83,6 +101,14 @@ impl Display for TitleSuffix {
             Self::Gunslinger => "Gunslinger",
             Self::WhackAMole => "Whack-A-Mole",
             Self::Masher => "Masher",
+            Self::ThirdEye => "Third Eye",
+            Self::Clairvoyant => "Clairvoyant",
+            Self::Hawkeye => "Hawkeye",
+            Self::Reflex => "Reflex",
+            Self::Oracle => "Oracle",
+            Self::Visionary => "Visionary",
+            Self::Virtuoso => "Virtuoso",
+            Self::Omniscient => "Omniscient",
             Self::Gamer => "Gamer",
             Self::DropletDodger => "Droplet Dodger",
         };

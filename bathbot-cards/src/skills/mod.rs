@@ -19,10 +19,24 @@ pub(crate) use self::{
 use crate::card::Maps;
 
 pub enum Skills {
-    Osu { acc: f64, aim: f64, speed: f64 },
-    Taiko { acc: f64, strain: f64 },
-    Catch { acc: f64, movement: f64 },
-    Mania { acc: f64, strain: f64 },
+    Osu {
+        acc: f64,
+        aim: f64,
+        speed: f64,
+        reading: f64,
+    },
+    Taiko {
+        acc: f64,
+        strain: f64,
+    },
+    Catch {
+        acc: f64,
+        movement: f64,
+    },
+    Mania {
+        acc: f64,
+        strain: f64,
+    },
 }
 
 impl Skills {
@@ -42,11 +56,13 @@ impl Skills {
                 let mut acc = 0.0;
                 let mut aim = 0.0;
                 let mut speed = 0.0;
+                let mut reading = 0.0;
                 let mut weight_sum = 0.0;
 
                 const ACC_NERF: f64 = 1.1;
                 const AIM_NERF: f64 = 3.7;
-                const SPEED_NERF: f64 = 2.5;
+                const SPEED_NERF: f64 = 2.6;
+                const READING_NERF: f64 = 1.5;
 
                 for (i, score) in scores.iter().enumerate() {
                     let Some(attrs) = maps.remove(&score.map_id) else {
@@ -75,19 +91,27 @@ impl Skills {
                     let acc_val = attrs.pp_acc / ACC_NERF;
                     let aim_val = attrs.pp_aim / AIM_NERF;
                     let speed_val = attrs.pp_speed / SPEED_NERF;
+                    let reading_val = attrs.pp_reading / READING_NERF;
                     let weight = 0.95_f64.powi(i as i32);
 
                     acc += acc_val * weight;
                     aim += aim_val * weight;
                     speed += speed_val * weight;
+                    reading += reading_val * weight;
                     weight_sum += weight;
                 }
 
                 acc = map(acc / weight_sum);
                 aim = map(aim / weight_sum);
                 speed = map(speed / weight_sum);
+                reading = map(reading / weight_sum);
 
-                Self::Osu { acc, aim, speed }
+                Self::Osu {
+                    acc,
+                    aim,
+                    speed,
+                    reading,
+                }
             }
             GameMode::Taiko => {
                 let mut acc = 0.0;
