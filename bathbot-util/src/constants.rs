@@ -47,5 +47,7 @@ pub const INVITE_LINK: &str = "https://discord.com/api/oauth2/authorize?client_i
 pub const BATHBOT_WORKSHOP: &str = "https://discord.gg/n9fFstG";
 pub const BATHBOT_GITHUB: &str = "https://github.com/MaxOhn/Bathbot";
 pub const BATHBOT_ROADMAP: &str = "https://github.com/users/MaxOhn/projects/3";
+pub const PRIVACY_POLICY: &str = "https://bathbot.de/privacy_policy.html";
+pub const TERMS_OF_SERVICE: &str = "https://bathbot.de/terms_of_service.html";
 pub const KOFI: &str = "https://ko-fi.com/bathbot";
 pub const MISS_ANALYZER_ID: Id<UserMarker> = Id::new(752035690237394944);

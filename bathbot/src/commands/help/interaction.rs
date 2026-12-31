@@ -3,7 +3,10 @@ use std::collections::BTreeMap;
 use bathbot_macros::SlashCommand;
 use bathbot_util::{
     Authored, CowUtils, EmbedBuilder, MessageBuilder,
-    constants::{BATHBOT_GITHUB, BATHBOT_ROADMAP, BATHBOT_WORKSHOP, INVITE_LINK, KOFI},
+    constants::{
+        BATHBOT_GITHUB, BATHBOT_ROADMAP, BATHBOT_WORKSHOP, INVITE_LINK, KOFI, PRIVACY_POLICY,
+        TERMS_OF_SERVICE,
+    },
     datetime::HowLongAgoDynamic,
     numbers::WithComma,
     string_cmp::levenshtein_distance,
@@ -171,6 +174,14 @@ async fn help_slash_basic(command: InteractionCommand) -> Result<()> {
         value: format!("Donations through [Ko-fi]({KOFI}) are very much appreciated <3"),
     };
 
+    let legal = EmbedField {
+        inline: false,
+        name: "Privacy & terms".to_owned(),
+        value: format!(
+            "See the [privacy policy]({PRIVACY_POLICY}) and [terms of service]({TERMS_OF_SERVICE})."
+        ),
+    };
+
     let fields = vec![
         join_server,
         command_help,
@@ -181,6 +192,7 @@ async fn help_slash_basic(command: InteractionCommand) -> Result<()> {
         commands_used,
         osu_requests,
         kofi,
+        legal,
     ];
 
     let embed = EmbedBuilder::new().description(description).fields(fields);

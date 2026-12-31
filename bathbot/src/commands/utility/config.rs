@@ -8,7 +8,7 @@ use bathbot_psql::model::configs::{
 use bathbot_server::AuthenticationStandbyError;
 use bathbot_util::{Authored, constants::GENERAL_ISSUE};
 #[cfg(feature = "server")]
-use bathbot_util::{EmbedBuilder, MessageBuilder};
+use bathbot_util::{EmbedBuilder, FooterBuilder, MessageBuilder};
 use eyre::{Report, Result};
 use rosu_v2::prelude::GameMode;
 use twilight_interactions::command::{CommandModel, CommandOption, CreateCommand, CreateOption};
@@ -311,7 +311,14 @@ pub async fn config(command: InteractionCommand, config: Config) -> Result<()> {
 }
 
 #[cfg(feature = "server")]
-const MSG_BADE: &str = "Contact Badewanne3 if you encounter issues with the website";
+const CONSENT_CONTENT: &str = "By linking your account, you agree to the [terms](\
+     https://bathbot.de/terms_of_service.html) and \
+     [privacy policy](https://bathbot.de/privacy_policy.html).";
+
+#[cfg(feature = "server")]
+fn link_footer() -> FooterBuilder {
+    FooterBuilder::new("Contact Badewanne3 if you encounter issues with the website")
+}
 
 #[cfg(feature = "server")]
 fn osu_content(state: u8) -> String {
@@ -351,12 +358,15 @@ async fn handle_both_links(
     let twitch_fut = auth_standby.wait_for_twitch();
 
     let content = format!(
-        "{}\n{}",
-        osu_content(osu_fut.state),
-        twitch_content(twitch_fut.state)
+        "{osu}\n{twitch}\n\n{consent}",
+        osu = osu_content(osu_fut.state),
+        twitch = twitch_content(twitch_fut.state),
+        consent = CONSENT_CONTENT,
     );
 
-    let embed = EmbedBuilder::new().description(content).footer(MSG_BADE);
+    let embed = EmbedBuilder::new()
+        .description(content)
+        .footer(link_footer());
     let builder = MessageBuilder::new().embed(embed);
     let fut = async { tokio::try_join!(osu_fut, twitch_fut) };
 
@@ -397,8 +407,12 @@ async fn handle_twitch_link(
     let fut = Context::auth_standby().wait_for_twitch();
 
     let embed = EmbedBuilder::new()
-        .description(twitch_content(fut.state))
-        .footer(MSG_BADE);
+        .description(format!(
+            "{content}\n\n{consent}",
+            content = twitch_content(fut.state),
+            consent = CONSENT_CONTENT,
+        ))
+        .footer(link_footer());
 
     let builder = MessageBuilder::new().embed(embed);
 
@@ -434,8 +448,12 @@ async fn handle_osu_link(
     let fut = Context::auth_standby().wait_for_osu();
 
     let embed = EmbedBuilder::new()
-        .description(osu_content(fut.state))
-        .footer(MSG_BADE);
+        .description(format!(
+            "{content}\n\n{consent}",
+            content = osu_content(fut.state),
+            consent = CONSENT_CONTENT,
+        ))
+        .footer(link_footer());
 
     let builder = MessageBuilder::new().embed(embed);
 

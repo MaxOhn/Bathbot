@@ -3,7 +3,7 @@ use std::{collections::HashSet, fmt::Write};
 use bathbot_psql::model::configs::GuildConfig;
 use bathbot_util::{
     EmbedBuilder, FooterBuilder,
-    constants::{BATHBOT_ROADMAP, BATHBOT_WORKSHOP},
+    constants::{BATHBOT_ROADMAP, BATHBOT_WORKSHOP, PRIVACY_POLICY, TERMS_OF_SERVICE},
 };
 use eyre::Result;
 use twilight_model::{
@@ -274,7 +274,8 @@ impl HelpPrefixMenu {
             you can omit the username for any command that needs one.\n\
             - If you have questions, complains, or suggestions for the bot, feel free to join its \
             [discord server]({BATHBOT_WORKSHOP}) and let Badewanne3 know.\n\
-            [This roadmap]({BATHBOT_ROADMAP}) shows already suggested features and known bugs.\n\n\
+            [This roadmap]({BATHBOT_ROADMAP}) shows already suggested features and known bugs.\n\
+            - See the [privacy policy]({PRIVACY_POLICY}) and [terms of service]({TERMS_OF_SERVICE}).\n\n\
             __**Mods for osu!**__
             Many commands allow you to specify mods. You can do so with `+mods` \
             for included mods, `+mods!` for exact mods, or `-mods!` for excluded mods. \n\
